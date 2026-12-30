@@ -71,6 +71,7 @@ var ads := 0.0                # 0 hip .. 1 aimed
 var kick := 0.0               # visual recoil, decays
 var spread := 0.0
 var flash := 0.0
+var pan := 0.0                # the powder in a flintlock's pan flares up
 var pump := 0.0
 var racking := false          # ...with nothing shot in it: after loading
 var _hull := false            # a shot shell is in it still
@@ -203,6 +204,16 @@ func progress() -> float:
 		return lerpf(from, 1.0, 1.0 - reload / _quick_time(Guns.spec(_last_id)))
 	return 1.0 - reload / reload_dur
 
+## what the hands are at (GunHands' acts) and how far they are, 0..1
+func hands_at() -> Array:
+	var spec := Guns.spec(_last_id)
+	if spec.is_empty(): return ["", 0.0]
+	if clearing and reload > 0.0: return ["clear", progress()]
+	if work != "": return [work, work_t / float(spec.work[work])]
+	if reload > 0.0: return ["load" if spec.get("shells", false) else ("reload" if _from_empty or Guns.step_of(held()) == 2 else "topup"), progress()]
+	if pump > 0.0 and spec.get("pump", false): return ["rack" if racking else "pump", pump_at()]
+	return ["", 0.0]
+
 static func _quick_time(spec: Dictionary) -> float:
 	return float(spec.topUp) - float(spec.reload) * float(spec.steps["in"])
 
@@ -318,7 +329,8 @@ func pump_at() -> float:
 
 func _update_gun(dt: float) -> void:
 	flash = maxf(0.0, flash - dt)
-	_flash_light.light_energy = 2.5 if flash > 0.0 else 0.0
+	pan = maxf(0.0, pan - dt)
+	_flash_light.light_energy = 2.5 if flash > 0.0 else 1.0 if pan > 0.0 else 0.0
 	kick *= exp(-dt * 11.0)
 	cd -= dt
 	_work_pump(dt)
@@ -490,12 +502,12 @@ func _next(s: Dictionary) -> bool:
 
 ## how far through each movement its moment is: the case or the empties out, the round in, the bolt or cylinder home
 const WORK_MOMENT := {"longrifle": {"open": 0.80, "load": 0.72, "shut": 0.78}, "revolver": {"open": 0.60, "load": 0.70, "shut": 0.55},
-	"flintlock": {"half": 0.45, "powder": 0.72, "ram": 0.76, "prime": 0.82, "cock": 0.55}}
+	"flintlock": {"half": 0.45, "powder": 0.72, "ram": 0.76, "prime": 0.78, "cock": 0.55}}
 ## ...and what is heard when (player/gun_hands.gd shows it there)
 const WORK_SOUNDS := {"longrifle": {"open": [[0.0, "bolt_open"]], "shut": [[0.0, "bolt_close"]]},
 	"revolver": {"open": [[0.27, "rev_open"], [0.56, "rev_eject"]], "shut": [[0.50, "rev_shut"], [0.90, "rev_cock"]]},
-	"flintlock": {"half": [[0.45, "flint_half"]], "powder": [[0.36, "flint_powder"]], "ram": [[0.32, "flint_rod"], [0.585, "flint_ram"], [0.745, "flint_ram"], [0.90, "flint_rod_in"]],
-		"prime": [[0.58, "flint_prime"], [0.82, "flint_lid"]], "cock": [[0.55, "flint_cock"]]}}
+	"flintlock": {"half": [[0.45, "flint_half"]], "powder": [[0.36, "flint_powder"]], "ram": [[0.32, "flint_rod"], [0.585, "flint_ram"], [0.745, "flint_ram"], [0.865, "flint_rod_in"]],
+		"prime": [[0.58, "flint_prime"], [0.78, "flint_lid"]], "cock": [[0.55, "flint_cock"]]}}
 var _heard := 0
 
 func _begin(what: String) -> void:
@@ -695,9 +707,13 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		# the flint falls and the pan flashes; the shot is a moment behind
 		lit = float(spec.lock)
 		struck += 1
+		pan = 0.09
 		cd = lit
 		inspect = 0.0
 		_sfx("flint_strike")
+		if player.view_mode != 0 and mobs != null and mobs.fx != null:
+			var right := Vector3(cos(player.yaw), 0, -sin(player.yaw))
+			mobs.fx.muzzle_smoke(player.eye_position() + player.look_dir() * 0.55 + right * 0.30 + Vector3(0, -0.2, 0), Vector3.UP, _shade(player.eye_position()))
 		return
 	_go_off(s, spec)
 
@@ -747,6 +763,10 @@ func _go_off(s: Dictionary, spec: Dictionary) -> void:
 		var dir := (d + u * cos(a) * r + v * sin(a) * r).normalized()
 		if mobs != null: mobs.bullets.loose(eye, dir, shot, side)
 	if mobs != null: mobs.bullets.off(shot)
+	if gift == "smoke" and mobs != null and mobs.smoke != null:
+		var at := eye + side + d * 0.5
+		mobs.smoke.put(at, d)
+		Events.emit_event("gun_smoke", {"at": at, "smoke": d})
 	var steady := 0.55 if Guns.has_att(s, "grip") else 1.0
 	var quiet := Guns.has_att(s, "muzzle")
 	spread += float(spec.get("spreadAdd", 0.0)) * steady

@@ -90,6 +90,9 @@ var draw_t := -1.0              # skeletons: drawing the bow (seconds left, <0 n
 
 # senses
 var sees := false
+var fooled := false             # it has lost you in a flintlock's smoke, and goes to...
+var lost_at := Vector3.ZERO     # ...where it saw you last
+var _fooled_t := 0.0
 var sight := SENSE_RANGE         # how far off it notices you (a keen beast: further)
 var memory := 0.0
 var see_t := 0.0
@@ -275,8 +278,14 @@ func tick(dt: float, c: Ctx) -> void:
 	var t0 := Time.get_ticks_usec() if tick_prof else 0
 	if tick_prof: tick_prof_n += 1
 	_sense(dt, c, to, dist)
+	if fooled:
+		to = lost_at - body.pos
+		dist = Vector2(to.x, to.z).length()
+		_fooled_t += dt
+		if dist < 1.0 or _fooled_t > MEMORY or not c.can_target: _forget()
 	if tick_prof: t0 = _lap("sense", t0)
 	think(dt, c, to, dist)
+	if fooled and looking: look_at = lost_at + Vector3(0, 1.4, 0)
 	if body.in_liquid: _to_the_bank(dt)
 	if tick_prof: t0 = _lap("think", t0)
 	_steer(dt)
@@ -319,6 +328,24 @@ func _sense(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if see_t <= 0.0:
 		see_t = 0.25
 		sees = _line_of_sight(c.world, eye_position(), c.eye)
+		if sees and manager != null and manager.smoke != null and smoke_fools() and manager.smoke.hides(eye_position(), c.eye):
+			sees = false
+			if not fooled and (memory > 0.0 or angry > 0.0):
+				fooled = true
+				_fooled_t = 0.0
+				lost_at = c.feet
+		elif sees: fooled = false
+
+## does smoke hide you from it? (not from a boss, nor from the beasts with a name)
+func smoke_fools() -> bool: return true
+
+## you weren't where it saw you last: it stands and looks about, and goes its way
+func _forget() -> void:
+	fooled = false
+	memory = 0.0
+	angry = 0.0
+	hold = maxf(hold, 0.8)
+	ai_t = 0.8
 
 ## the lake has frozen over with it in the water: up onto the ice it goes
 func _out_of_ice(w: VoxelWorld) -> void:
@@ -478,7 +505,7 @@ func _chase(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		kb = Vector2(to.x, to.z) / dist * 5.0
 		manager.tell("spider_leap", body.pos)
 	var reach := 1.6 if type == "spider" else 1.4
-	if dist < reach + body.half_w - 0.3 and absf(c.feet.y - body.pos.y) < 1.7 and attack_cd <= 0.0:
+	if dist < reach + body.half_w - 0.3 and absf(c.feet.y - body.pos.y) < 1.7 and attack_cd <= 0.0 and not fooled:
 		attack_cd = 1.0
 		attack_anim = 1.0
 		strike_sound()

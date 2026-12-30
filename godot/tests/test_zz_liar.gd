@@ -342,6 +342,15 @@ func _noise() -> void:
 	l.say(Wire.SHOT, {"at": l.at + Vector3(0, 1.6, 0), "vel": Vector3(0, 0, 30), "junk": "x".repeat(9000)})
 	await _wait(300)
 	_ok(o.count(Wire.HEAR) == 1 and o.count(Wire.SHOT) == 1, "(and their own noises are heard)")
+	main.mobs.smoke.clear()
+	for i in 5: l.say(Wire.SHOT, {"at": l.at + Vector3(200, 0, 0), "smoke": Vector3(0, 0, 90)})
+	l.say(Wire.SHOT, {"smoke": Vector3(NAN, 0, 0)})
+	l.say(Wire.SHOT, {"smoke": "a lot"})
+	await _wait(300)
+	var banks: Array = main.mobs.smoke.banks
+	_ok(banks.size() == 1 and banks[0].at.distance_to(l.at) < 3.0 and absf(banks[0].way.length() - 1.0) < 0.01, "five flintlocks at once, 200 blocks away: one bank, where they stand")
+	_ok(o.count(Wire.SHOT) == 2, "(and the other guest sees that one)")
+	main.mobs.smoke.clear()
 	var most := 0
 	for e: Array in o.got: if e[0] in [Wire.HEAR, Wire.SHOT]: most = maxi(most, e[1].size())
 	_ok(most < 300, "what one guest says reaches the other as it is: %d bytes" % most)

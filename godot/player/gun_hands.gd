@@ -194,6 +194,15 @@ func refit(of: Dictionary) -> void:
 	_cyl_shown = []
 	parts = of
 
+## how the gun is: how far a reload stands (Guns.step_of), a case stuck in it, what's in it
+func as_it_is(step_: int, jammed: bool, in_it: int) -> void:
+	out = step_ == 1
+	jam = jammed
+	shot_in = step_ == 3
+	steps = step_
+	rounds = in_it
+	back = in_it <= 0 or step_ == 2
+
 # ── time ──
 func step(dt: float) -> void:
 	_t += dt
@@ -209,7 +218,7 @@ func step(dt: float) -> void:
 		_chamber[posmod(_turn, 6)] = 2
 		_due = true
 	if _own != "":
-		_own_t += dt / (0.60 if _own == "rodback" else 0.42)
+		_own_t += dt / (0.85 if _own == "rodback" else 0.42)
 		if _own_t >= 1.0 or act in ["reload", "topup", "clear", "load", "pump", "rack", "ram", "prime"]: _own = ""
 	var what := act
 	var f := clampf(p, 0.0, 1.0)
@@ -288,7 +297,7 @@ func _step_numbers(m: Moves, name: String, f: float, dt: float, jumped: bool) ->
 			var ready := rounds > 0 and not jam
 			to.hammer = _read(m, "hammer", f, 1.0 if ready else float(_m.half) if steps > 0 else 0.0)
 			to.lid = _read(m, "lid", f, 0.0 if ready or steps > 3 else 1.0)
-			to.rod = _rod_from * (1.0 - smoothstep(0.0, 0.80, f)) if name == "rodback" else _read(m, "rod", f, 0.0)
+			to.rod = _rod_from * (1.0 - smoothstep(0.0, 0.66, f)) if name == "rodback" else _read(m, "rod", f, 0.0)
 			_now.elbow = _read(m, "elbow", f, 0.0)
 	for k: String in to:
 		if jumped and _now.has(k): _n[k] = Vector2(float(_now[k]) - float(to[k]), 0.0)
@@ -548,7 +557,9 @@ func tell(m: GunBody.Moment) -> void:
 	m.r_on = _on_gun(m.r)
 
 func _on_gun(at: Vector3) -> float:
-	var near := Vector3(0.0, 0.02, clampf(at.z, (_g.muzzle as Vector3).z * 0.6, 0.12))
+	var ahead := (_g.muzzle as Vector3).z * (0.6 if kind != "flintlock" else 1.1)      # (loaded from the front, and the rod still further)
+	if kind == "flintlock" and float(_now.get("rod", 0.0)) > 0.02: ahead -= float(_m.rod_out)
+	var near := Vector3(0.0, 0.02, clampf(at.z, ahead, 0.12))
 	return 1.0 - smoothstep(0.12, 0.30, at.distance_to(near))
 
 # ── what is in the hands ──
@@ -984,24 +995,28 @@ func _flintlock_ram(m: Moves) -> void:
 	var mouth: Vector3 = _g.muzzle
 	var head := GunModel._v3(_m.rod_head)
 	m.l = [_key(0.0, true, "pinch", _to(BELT_L, Vector3(0.5, -0.4, 0.2)), "rig"), _on_rod(0.155, mouth + Vector3(0, 0, -0.030), "", false), _on_rod(0.205, mouth + Vector3(0, 0, -0.004)), _on_rod(0.235, mouth + Vector3(0, 0, -0.006)),
-		_on_rod(0.275, head, "rod", false, Vector3(-0.030, 0.0, 0.010)), _on_rod(0.305, head, "rod"), _on_rod(0.925, head, "rod"), _on_rod(0.965, head, "rod", false, Vector3(-0.050, -0.020, 0.020)), _key(1.0, true, "pinch", _to(Vector3(-0.17, -0.40, -0.32), Vector3(0.4, -0.3, 0.2)), "rig", false)]
-	m.num.rod = [[0.0, 0.0], [0.31, 0.0], [0.415, 1.0], [0.48, 2.0], [0.585, 3.0], [0.66, 2.35], [0.745, 3.0], [0.765, 3.0], [0.845, 2.0], [0.88, 1.0], [0.92, 0.0]]
+		_on_rod(0.275, head, "rod", false, Vector3(-0.030, 0.0, 0.010)), _on_rod(0.305, head, "rod"), _on_rod(0.893, head, "rod"), _on_rod(0.935, head, "rod", false, Vector3(-0.060, -0.040, 0.020)), _key(1.0, true, "pinch", _to(Vector3(-0.17, -0.40, -0.32), Vector3(0.4, -0.3, 0.2)), "rig", false)]
+	m.num.rod = [[0.0, 0.0], [0.31, 0.0], [0.415, 1.0], [0.48, 2.0], [0.585, 3.0], [0.66, 2.35], [0.745, 3.0], [0.76, 3.0], [0.825, 2.0], [0.855, 1.0], [0.89, 0.0]]
 	m.num.elbow = [[0.05, 0.0], [0.32, -0.45], [0.88, -0.45], [1.0, 0.0]]
 	var tap := func(t: float, how: float) -> Stand: return _up_way(t, Vector3(0, -0.012, 0.004) * how, Vector3(-0.03, 0, 0.01) * how)
 	m.gun = [_up_way(0.0), _up_way(0.205, Vector3(0, -0.003, 0)), _up_way(0.33, Vector3(0.010, -0.018, 0.0), Vector3(-0.02, 0, 0)), _up_way(0.48, Vector3(0.008, -0.010, 0)), tap.call(0.585, 1.0), _up_way(0.66), tap.call(0.745, 1.2),
-		_up_way(0.845, Vector3(0, 0.002, 0)), _up_way(0.92, Vector3(0, -0.004, 0)), _up_way(1.0)]
+		_up_way(0.825, Vector3(0, 0.002, 0)), _up_way(0.89, Vector3(0, -0.004, 0)), _up_way(1.0)]
 
 func _flintlock_prime(m: Moves) -> void:
 	var pan := GunModel._v3(_m.pan)
 	m.l = [_key(0.0, true, "pinch", _to(Vector3(-0.17, -0.40, -0.32), Vector3(0.4, -0.3, 0.2)), "rig", false), _key(0.20, true, "pinch", _to(BELT_L + Vector3(0.02, 0.06, 0), Vector3(0.5, -0.4, 0.2)), "rig"),
 		_to_pan(0.46, pan, "", false, Vector3(-0.030, 0.055, 0.010)), _to_pan(0.56, pan, "", true, Vector3(0, 0.020, 0)), _to_pan(0.62, pan, "", true, Vector3(0.004, 0.022, 0)), _to_pan(0.68, pan, "", true, Vector3(-0.002, 0.021, 0)),
-		_to_pan(0.735, Vector3.ZERO, "steel", true, Vector3(-0.004, 0.008, 0.006)), _to_pan(0.835, Vector3.ZERO, "steel", true, Vector3(-0.004, 0.008, 0.006)), _to_pan(0.90, pan, "", false, Vector3(-0.110, -0.030, 0.050)), _away_l(1.0)]
-	m.num.lid = [[0.0, 1.0], [0.735, 1.0], [0.82, 0.0]]
+		_to_pan(0.70, Vector3.ZERO, "steel", true, Vector3(-0.004, 0.008, 0.006)), _to_pan(0.80, Vector3.ZERO, "steel", true, Vector3(-0.004, 0.008, 0.006)), _to_pan(0.90, pan, "", false, Vector3(-0.110, -0.030, 0.050)), _halfway(1.0)]
+	m.num.lid = [[0.0, 1.0], [0.70, 1.0], [0.78, 0.0]]
 	m.num.elbow = [[0.22, 0.0], [0.50, 0.25], [0.82, 0.25], [0.96, 0.0]]
-	m.gun = [_up_way(0.0), _turned(0.40, PAN_AT, PAN_TURN), _turned(0.735, PAN_AT, PAN_TURN), _turned(0.82, PAN_AT + Vector3(0, -0.006, 0.004), PAN_TURN + Vector3(0.04, 0, 0)), _turned(1.0, PAN_AT + Vector3(0.010, -0.008, 0), PAN_TURN * 0.85)]
+	m.gun = [_up_way(0.0), _turned(0.40, PAN_AT, PAN_TURN), _turned(0.70, PAN_AT, PAN_TURN), _turned(0.78, PAN_AT + Vector3(0, -0.006, 0.004), PAN_TURN + Vector3(0.04, 0, 0)), _turned(1.0, PAN_AT + Vector3(0.010, -0.008, 0), PAN_TURN * 0.85)]
+
+## the left hand on its way out of sight
+func _halfway(t: float) -> Stand:
+	return _key(t, true, "pinch", _to(Vector3(-0.21, -0.36, -0.30), Vector3(0.5, -0.2, 0.2)), "rig", false)
 
 func _flintlock_cock(m: Moves) -> void:
-	m.l = [_away_l(0.0)]
+	m.l = [_halfway(0.0), _away_l(0.40), _away_l(1.0)]
 	m.num.hammer = [[0.0, float(_m.half)], [0.26, float(_m.half)], [0.55, 1.06], [0.64, 1.0]]
 	m.num.lid = [[0.0, 0.0]]
 	m.gun = [_turned(0.0, PAN_AT + Vector3(0.010, -0.008, 0), PAN_TURN * 0.85), _turned(0.30, Vector3(-0.045, 0.022, -0.020), Vector3(0.10, 0.60, 0.30)), _turned(0.55, Vector3(-0.040, 0.020, 0.004), Vector3(0.20, 0.48, 0.24)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
@@ -1009,7 +1024,7 @@ func _flintlock_cock(m: Moves) -> void:
 # broken off with the rod out: that goes back first
 func _flintlock_rodback(m: Moves) -> void:
 	var head := GunModel._v3(_m.rod_head)
-	m.l = [_on_rod(0.0, head, "rod"), _on_rod(0.80, head, "rod"), _away_l(1.0)]
+	m.l = [_on_rod(0.0, head, "rod"), _on_rod(0.67, head, "rod"), _away_l(1.0)]
 
 # only the pan has burnt: half cock, fresh powder in it, the lid, full cock
 func _flintlock_clear(m: Moves) -> void:

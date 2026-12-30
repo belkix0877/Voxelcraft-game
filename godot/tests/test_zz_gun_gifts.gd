@@ -3,7 +3,7 @@ extends RefCounted
 ## on one foe, the Scattergun that breaks off an attack, the Long Rifle through one creature into the next,
 ## the Revolver that is up in a blink.
 
-const GUNS := ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE", "REVOLVER"]
+const GUNS := ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE", "REVOLVER", "FLINTLOCK"]
 
 var tree: SceneTree
 var main
@@ -124,13 +124,18 @@ func _spread_of(s: Dictionary) -> float:
 class _Probe:
 	var into: Array = []
 	var fx = null
+	var smoke = null
 	var bullets = self
 	func loose(_from: Vector3, way: Vector3, _shot, _side) -> void: into.append(way)
 	func off(_shot) -> void: pass
 	func shoot(weapons: Weapons, s: Dictionary) -> void:
 		var real = weapons.mobs
 		weapons.mobs = self
-		weapons.fire(s, Guns.spec(int(s.id)))
+		var spec := Guns.spec(int(s.id))
+		weapons.fire(s, spec)
+		if weapons.lit >= 0.0:      # (a flintlock goes off a moment later)
+			weapons.lit = -1.0
+			weapons._go_off(s, spec)
 		weapons.mobs = real
 
 func _run() -> String:

@@ -4,7 +4,7 @@ extends RefCounted
 ## the size first, every number is brought into its range, and what doesn't fit gives null and is thrown away. No objects, no
 ## scripts and no file names ever come over the wire.
 
-const PROTOCOL := 1                  # goes up whenever what is sent changes: two games of different numbers don't play together
+const PROTOCOL := 2                  # goes up whenever what is sent changes: two games of different numbers don't play together
 
 enum {
 	# a guest says
@@ -155,6 +155,7 @@ static func to_land(b: PackedByteArray):
 ## flags
 enum { SNEAK = 1, SPRINT = 2, GROUND = 4, WATER = 8, LADDER = 16, FLY = 32, DOWN = 64, RIDE = 128, EAT = 256, AIM = 512, DRAW = 1024, BUSY = 2048 }
 const STEP := 32
+const ACTS := ["", "reload", "topup", "clear", "pump", "rack", "open", "load", "shut", "half", "powder", "ram", "prime", "cock"]      # (16 at most)
 
 class Step:
 	var who := 0                 # (whose it is; the host fills it in)
@@ -165,6 +166,12 @@ class Step:
 	var flags := 0
 	var held := 0
 	var swings := 0              # counts up, each time the arm goes
+	# the gun in their hands (player/gun_hands.gd): what they do on it, how far they are, and how it is
+	var act := ""
+	var far := 0.0               # 0..1
+	var step := 0                # Guns.step_of
+	var jam := false
+	var rounds := 0
 	func has(f: int) -> bool: return flags & f != 0
 
 static func step(s: Step) -> PackedByteArray:
@@ -175,6 +182,8 @@ static func step(s: Step) -> PackedByteArray:
 	b.encode_u16(20, int(fposmod(s.yaw, TAU) / TAU * 65536.0) & 0xffff)
 	b.encode_s16(22, clampi(roundi(s.pitch / PI * 32767.0), -32767, 32767))
 	b.encode_u16(24, s.flags); b.encode_u16(26, s.held); b[28] = s.swings & 255
+	b[29] = maxi(ACTS.find(s.act), 0) | clampi(s.step, 0, 7) << 4 | int(s.jam) << 7
+	b[30] = clampi(roundi(s.far * 255.0), 0, 255); b[31] = clampi(s.rounds, 0, 255)
 	return b
 
 static func to_step(b: PackedByteArray) -> Step:
@@ -187,4 +196,13 @@ static func to_step(b: PackedByteArray) -> Step:
 	s.pitch = clampf(b.decode_s16(22) / 32767.0 * PI, -PI * 0.5, PI * 0.5)
 	s.flags = b.decode_u16(24); s.held = b.decode_u16(26); s.swings = b[28]
 	if s.held != 0 and not Data.is_block(s.held) and not Data.items.has(s.held): s.held = 0
+	# (only what that gun can do, and no more in it than goes in)
+	var g := Guns.spec(s.held)
+	if g.is_empty(): return s
+	var i := b[29] & 15
+	if i < ACTS.size() and Guns.moves(g).has(ACTS[i]): s.act = ACTS[i]
+	s.far = b[30] / 255.0
+	s.step = mini(b[29] >> 4 & 7, Guns.last_step(g))
+	s.jam = b[29] > 127
+	s.rounds = mini(b[31], roundi(float(g.get("mag", 1)) * 1.5))
 	return s

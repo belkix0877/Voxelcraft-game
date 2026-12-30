@@ -53,7 +53,7 @@ func test_made_at_the_bench() -> String:
 	# the bolt is home before and after, and all the way back in between
 	if Weapons.bolt_at("open", 0.0) != Vector2.ZERO or Weapons.bolt_at("open", 1.0) != Vector2.ONE or Weapons.bolt_at("shut", 0.0) != Vector2.ONE or Weapons.bolt_at("shut", 1.0) != Vector2.ZERO: return "the bolt"
 	# the 3D you in the inventory holds the whole gun, every moving part of it
-	for gun in ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE", "REVOLVER"]:
+	for gun in ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE", "REVOLVER", "FLINTLOCK"]:
 		var parts := GunModel.meshes(_id(gun)); var n := PlayerView.gun_in_hand(_id(gun), [], null)
 		var shown := n.get_children().map(func(c): return c.mesh); n.free()
 		if parts.case != null and shown.has(parts.case): return "a case is stuck in the %s in the inventory" % gun

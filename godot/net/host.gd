@@ -29,6 +29,7 @@ class Visitor:
 	var room := 60.0                 # how far they may still have gone
 	var at := Vector3.ZERO           # where they were, last that was possible
 	var step: Wire.Step = null
+	var smoked := -10000               # when a flintlock of theirs last left its smoke
 	var looks := {}
 	var dressed := {}                # what they have put on since, not told yet
 	var dress_t := 0.0
@@ -234,6 +235,9 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				Wire.HEAR, Wire.SHOT:
 					if v.noise < 1.0: return
 					v.noise -= 1.0
+					if d.has("smoke"):
+						if Time.get_ticks_msec() < v.smoked + 2000: return
+						v.smoked = Time.get_ticks_msec()
 					var out := heard(kind, d, v.at)
 					if not out.is_empty(): _near(kind, out, id)
 

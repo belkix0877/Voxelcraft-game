@@ -131,6 +131,27 @@ static func ammo_id(stack) -> int:
 static func step_of(stack) -> int:
 	return int(stack.get("step", 0)) if stack != null else 0
 
+## the last of the steps this gun's reload can stand at
+static func last_step(g: Dictionary) -> int:
+	return 4 if g.has("lock") else 3 if g.get("bolt", false) else 1 if g.has("work") else 2 if g.has("steps") else 0
+
+## what the hands can be at on this gun (player/gun_hands.gd)
+static func moves(g: Dictionary) -> Array:
+	var out := ["", "clear"]
+	if g.has("work"): out.append_array((g.work as Dictionary).keys())
+	elif g.get("shells", false): out.append("load")
+	else: out.append_array(["reload", "topup"])
+	if g.get("pump", false): out.append_array(["pump", "rack"])
+	return out
+
+## how long one of them takes, in seconds
+static func takes_long(g: Dictionary, act: String) -> float:
+	match act:
+		"clear": return float(g.clear)
+		"pump": return Weapons.PUMP_TIME
+		"rack": return Weapons.RACK_TIME
+	return float(g.work[act]) if g.has("work") else float(g.get("reload", 1.0))
+
 static func jammed(stack) -> bool:
 	return stack != null and bool(stack.get("jam", false))
 

@@ -27,6 +27,12 @@ var _item_mat: ShaderMaterial
 var _gun: Node3D
 var _gun_mat: ShaderMaterial
 var _gun_now := GunBody.Moment.new()
+var _hands: GunHands               # what their hands do on it: the same as in their own eyes, seen only in the arms and the gun's parts
+var _flash: MeshInstance3D
+var _shot_t := 10.0                # seconds since their last shot
+var _rounds := 0
+var _act := ""
+var _far := 0.0
 var _bow: BowModel
 var _bow_mat: ShaderMaterial
 var _bow_now := BowBody.Moment.new()
@@ -136,6 +142,9 @@ func _process(dt: float) -> void:
 	var b := _heard[mini(1, _heard.size() - 1)]
 	var k := clampf((_clock - a.ms / 1000.0) / maxf((b.ms - a.ms) / 1000.0, 0.001), 0.0, 1.0)
 	_set_at(a.pos.lerp(b.pos, k), lerp_angle(a.yaw, b.yaw, k), lerpf(a.pitch, b.pitch, k), dt)
+	# (how far the hands are goes on evenly between two words; a new round begins with the next)
+	_act = a.act
+	_far = lerpf(a.far, b.far if b.act == a.act and b.far >= a.far else 1.0 if b.act == a.act else a.far, k)
 	visible = not dead
 	if dead: return
 	_hold()
@@ -151,6 +160,7 @@ func _hold() -> void:
 	_held = now.held
 	if _gun != null: _gun.queue_free()
 	_gun = null
+	_hands = null
 	_item.mesh = null
 	_proxy.holding = _held > 0
 	_proxy.tool = String(Data.items.get(_held, {}).get("tool", {}).get("type", "")) if _held > 0 else ""
@@ -161,11 +171,22 @@ func _hold() -> void:
 			_bow = BowModel.new(_bow_mat)
 			_body.skel.add_child(_bow)
 	elif Guns.is_gun({"id": _held}):
-		_gun = PlayerView.gun_in_hand(_held, att, _gun_mat)
+		var parts := {}
+		_gun = PlayerView.gun_in_hand(_held, att, _gun_mat, parts)
 		_body.skel.add_child(_gun)
+		_hands = GunHands.new(_gun_mat)
+		_hands.visible = false
+		_gun.add_child(_hands)
+		_hands.as_it_is(now.step, now.jam, now.rounds)
+		_hands.take_up(_held, parts)
+		_rounds = now.rounds
+		_flash = PlayerView._mi(GunModel.flash_mesh(), PlayerView.flash_material())
+		_gun.add_child(_flash)
+		_flash.position = GunModel.meshes(_held).muzzle
+		_flash.visible = false
 		_gun_now = GunBody.Moment.new()
 		_gun_now.kind = String(Guns.spec(_held).get("kind", ""))
-		GunBody.at_rest(_gun_now, GunModel.meshes(_held).fore)
+		_gun_now.left = 0.0 if _gun_now.kind in GunBody.PISTOLS else 1.0
 	else:
 		_item.mesh = ItemMesh.for_item(_held)
 		_item.transform = PlayerView.item_in_hand(_held)
@@ -194,9 +215,15 @@ func _pose(dt: float) -> void:
 	_proxy.vel_y = vel.y
 	_proxy.on_ground = on_ground
 	_proxy.look_at = eye_position() + look_dir() * 10.0
+	_shot_t += dt
 	if now.swings != _swings:
 		_swings = now.swings
 		_proxy.attack_anim = 1.0
+		if _hands != null and now.rounds < _rounds:
+			_shot_t = 0.0
+			_hands.shots += 1
+			_hands.struck += 1
+	_rounds = now.rounds
 	_proxy.attack_anim = maxf(0.0, _proxy.attack_anim - dt * 3.0)
 	_proxy.hurt = maxf(0.0, _proxy.hurt - dt)
 	var bow := PlayerView.is_bow(_held)
@@ -209,7 +236,11 @@ func _pose(dt: float) -> void:
 		_bow_now.pitch = pitch
 		BowBody.reach(_body, _bow_now)
 	elif _gun != null:
-		_gun_now.aimed = clampf((_proxy.aim - PlayerView.CARRY_AIM) / (1.0 - PlayerView.CARRY_AIM), 0.0, 1.0)
+		var at_eye := clampf((_proxy.aim - PlayerView.CARRY_AIM) / (1.0 - PlayerView.CARRY_AIM), 0.0, 1.0)
+		_hands_do(dt)
+		# (levelled for a shot from the hip too, and a moment longer)
+		_gun_now.aimed = maxf(at_eye, smoothstep(0.0, 0.08, _shot_t) * (1.0 - smoothstep(0.6, 0.85, _shot_t)))
+		_gun_now.low = 1.0 - smoothstep(0.0, 1.0, at_eye)
 		_gun_now.pitch = pitch
 		_gun_now.kick = maxf(0.0, _proxy.attack_anim * 2.0 - 1.0)
 		GunBody.reach(_body, _gun_now, dt)
@@ -218,6 +249,23 @@ func _pose(dt: float) -> void:
 	if bow: BowBody.hold(_body, _bow, _bow_now)
 	elif _gun != null: GunBody.hold(_body, _gun, _gun_now)
 	_skate(ride)
+
+## their hands on the gun, as they have them (GunHands moves the gun's parts with them)
+func _hands_do(dt: float) -> void:
+	var g := Guns.spec(_held)
+	var pistol := _gun_now.kind in GunBody.PISTOLS
+	_hands.act = _act
+	_hands.p = _far
+	if _act != "": _hands.long = Guns.takes_long(g, _act)
+	_hands.as_it_is(now.step, now.jam, now.rounds)
+	_hands.both = not pistol or (not g.has("lock") and not on_ladder and (now.has(Wire.AIM) if _gun_now.kind == "revolver" else not sprinting))
+	_hands.step(dt)
+	_hands.place(Transform3D(_hands.drawn_turn, Vector3(0.24, -0.22, -0.42) + _hands.drawn_at) * _hands.moved)
+	_hands.tell(_gun_now)
+	_gun_now.moved = _hands.moved
+	_gun_now.left = move_toward(_gun_now.left, 1.0 if _hands.act != "" or _hands.both else 0.0, dt * 7.0)
+	_flash.visible = _shot_t < 0.06 and not "muzzle" in att
+	if _flash.visible: _flash.transform = Transform3D(Basis(Vector3.BACK, randf() * TAU), _flash.position)
 
 func _skate(on: bool) -> void:
 	if on and _board == null:
