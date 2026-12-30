@@ -9,7 +9,7 @@ extends Node3D
 ## different is taken up from where the hand is (_from_here) or dies away (Follow): nothing jumps, whenever you stop.
 
 # told by PlayerView
-var act := ""                 # "", "reload", "topup", "clear", "pump", "rack", "open", "load", "shut"
+var act := ""                 # "", "reload", "topup", "clear", "pump", "rack", "open", "load", "shut"; "half", "powder", "ram", "prime", "cock"
 var p := 0.0
 var long := 1.0              # how many seconds all of it takes
 var out := false              # left halfway: the magazine out, the bolt or cylinder open
@@ -21,6 +21,8 @@ var pull := false             # the trigger
 var both := true              # is the left hand on it?
 var rounds := 0
 var more := 0                 # rounds still going in after this one
+var steps := 0                # (the flintlock) movements of its loading that are done
+var struck := 0               # ...and how often its flint has fallen
 # for PlayerView
 var moved := Transform3D()    # how the gun itself moves in it
 var drawn_at := Vector3.ZERO  # ...and as it comes up, in the rig
@@ -67,6 +69,12 @@ var _wrench_from := 0.0
 var _spin := Vector2.ZERO     # where the cylinder is turned, in chambers
 var _in: Array[MeshInstance3D] = []
 var _cyl_shown := []          # how the cylinder and what's in it were drawn last
+# the flintlock
+var _fell := 10.0             # seconds since its flint fell
+var _struck := 0
+var _rod_from := 0.0          # where the rod was as the loading was broken off
+var _horn: MeshInstance3D
+var _pour: MeshInstance3D     # powder on its way
 var _chamber: Array[int] = [0, 0, 0, 0, 0, 0]      # 0 empty, 1 a round, 2 an empty case
 
 class Stand:
@@ -127,7 +135,8 @@ const DRAW := {
 	"repeater": [Vector3(-0.20, -0.42, 0.06), Vector3(0.55, 0.85, 0.30), 0.80],
 	"scatter": [Vector3(0.14, -0.46, 0.02), Vector3(0.95, -0.20, -0.30), 0.78],
 	"longrifle": [Vector3(0.04, -0.50, 0.10), Vector3(-0.65, -0.55, 0.0), 0.86],
-	"revolver": [Vector3(0.05, -0.42, 0.14), Vector3(-1.45, 0.0, 0.10), 0.58]}
+	"revolver": [Vector3(0.05, -0.42, 0.14), Vector3(-1.45, 0.0, 0.10), 0.58],
+	"flintlock": [Vector3(-0.30, -0.36, 0.12), Vector3(-0.75, 0.95, -0.55), 0.70]}
 
 func _init(mat: Material) -> void:
 	hand_r = ViewHand.new(false, mat)
@@ -138,6 +147,8 @@ func _init(mat: Material) -> void:
 	_fall = _mi(null, mat)
 	_breech = _mi(null, mat)
 	_thumb = _mi(ViewHand.mesh("thumb", false), mat)
+	_horn = _mi(GunModel.horn_mesh(), mat)
+	_pour = _mi(GunModel.powder_mesh(), mat)
 	for i in 6: _in.append(_mi(GunModel.cartridge_mesh(), mat))
 
 func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
@@ -160,6 +171,8 @@ func take_up(id: int, of: Dictionary, quick := false) -> void:
 	_t = 0.0
 	_since = 10.0
 	_seen = shots
+	_fell = 10.0
+	_struck = struck
 	_was = "fresh"
 	_own = ""
 	_n = {}
@@ -167,7 +180,7 @@ func take_up(id: int, of: Dictionary, quick := false) -> void:
 	_with = false
 	_fall_t = 10.0
 	_mag_in = not out
-	_round.mesh = GunModel.shell_mesh() if kind == "scatter" else (GunModel.cartridge_mesh() if kind == "revolver" else GunModel.round_mesh())
+	_round.mesh = GunModel.shell_mesh() if kind == "scatter" else GunModel.cartridge_mesh() if kind == "revolver" else GunModel.ball_mesh() if kind == "flintlock" else GunModel.round_mesh()
 	_turn = 0
 	_cyl_shown = []
 	_due = jam
@@ -186,14 +199,18 @@ func step(dt: float) -> void:
 	_t += dt
 	_since += dt
 	_fall_t += dt
+	_fell += dt
+	if struck != _struck:
+		_struck = struck
+		_fell = 0.0
 	if shots != _seen:
 		_seen = shots
 		_since = 0.0
 		_chamber[posmod(_turn, 6)] = 2
 		_due = true
 	if _own != "":
-		_own_t += dt / 0.42
-		if _own_t >= 1.0 or act in ["reload", "topup", "clear", "load", "pump", "rack"]: _own = ""
+		_own_t += dt / (0.60 if _own == "rodback" else 0.42)
+		if _own_t >= 1.0 or act in ["reload", "topup", "clear", "load", "pump", "rack", "ram", "prime"]: _own = ""
 	var what := act
 	var f := clampf(p, 0.0, 1.0)
 	if _was != "fresh" and what == "" and _with and _was in ["reload", "topup"]:
@@ -202,6 +219,10 @@ func step(dt: float) -> void:
 	if what == "" and _was == "load" and kind == "scatter":
 		_own = "back"
 		_own_t = 0.0
+	if _was == "ram" and what == "" and float(_now.get("rod", 0.0)) > 0.02:      # it doesn't stay in the barrel
+		_own = "rodback"
+		_own_t = 0.0
+		_rod_from = _now.rod
 	if what == "" and _own != "":
 		what = _own
 		f = _own_t
@@ -263,6 +284,12 @@ func _step_numbers(m: Moves, name: String, f: float, dt: float, jumped: bool) ->
 			to.rod = _read(m, "rod", f, 0.0)
 			_now.wrench = _read(m, "wrench", f, 0.0)
 			to.hammer = _read(m, "hammer", f, 0.0 if out or jam else 1.0)
+		"flintlock":
+			var ready := rounds > 0 and not jam
+			to.hammer = _read(m, "hammer", f, 1.0 if ready else float(_m.half) if steps > 0 else 0.0)
+			to.lid = _read(m, "lid", f, 0.0 if ready or steps > 3 else 1.0)
+			to.rod = _rod_from * (1.0 - smoothstep(0.0, 0.80, f)) if name == "rodback" else _read(m, "rod", f, 0.0)
+			_now.elbow = _read(m, "elbow", f, 0.0)
 	for k: String in to:
 		if jumped and _now.has(k): _n[k] = Vector2(float(_now[k]) - float(to[k]), 0.0)
 		_n[k] = BowView.eased(_n.get(k, Vector2.ZERO), 0.0, STILL, dt)
@@ -278,6 +305,11 @@ func _step_numbers(m: Moves, name: String, f: float, dt: float, jumped: bool) ->
 		if _since < COCK.y + 0.1: _now.hammer = 0.0 if _since < COCK.x else smoothstep(COCK.x, COCK.y, _since)
 		# (it's carried with the hammer down, and cocked on the way up)
 		elif _t < _up: _now.hammer = smoothstep(COCK_UP.x * _up, COCK_UP.y * _up, _t)
+	elif kind == "flintlock" and _fell < 0.12:      # the flint comes down on the steel and throws it off the pan
+		_now.hammer = 1.0 - smoothstep(0.0, 0.022, _fell)
+		_now.lid = smoothstep(0.014, 0.040, _fell)
+		_n.hammer = Vector2.ZERO
+		_n.lid = Vector2.ZERO
 	if kind == "revolver": _turn_cylinder(name, f, dt)
 
 const COCK := Vector2(0.12, 0.26)
@@ -329,12 +361,21 @@ func _part(what: String) -> Transform3D:
 		"wrench":
 			var c := GunModel._v3(_m.cyl_axis)
 			return Transform3D(Basis.IDENTITY, c) * Transform3D(Basis(Vector3.BACK, -0.25 + deg_to_rad(60.0) * float(_now.wrench)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -c)
+		"lid": return _hinged(GunModel._v3(_m.lid), deg_to_rad(float(_m.lid_turn)) * float(_now.lid))
+		"steel": return Transform3D(Basis.IDENTITY, _part("lid") * STEEL)      # (the hand on it doesn't turn with it)
+		"rod": return Transform3D(Basis.IDENTITY, _rod_at(float(_now.rod)))
 		"rig": return _gun.affine_inverse()
 	return Transform3D()
 
 func _cylinder(turned: float) -> Transform3D:
 	var c := GunModel._v3(_m.cyl_axis)
 	return Transform3D(Basis(Vector3.BACK, deg_to_rad(60.0) * turned), c)
+
+const STEEL := Vector3(0.0265, 0.088, -0.052)
+## the rod on its way: 0 under the barrel, 1 drawn out before it, 2 lifted to the bore, 3 down on the ball
+func _rod_at(r: float) -> Vector3:
+	var up := smoothstep(1.0, 2.0, r)
+	return Vector3(0.0, float(_m.rod_up) * up, -float(_m.rod_out) * clampf(r, 0.0, 1.0) - 0.012 * sin(PI * up) + float(_m.rod_in) * clampf(r - 2.0, 0.0, 1.0))
 
 ## the back of the open cylinder, where the empties come out
 func cylinder_mouth() -> Vector3:
@@ -357,6 +398,12 @@ func _show_parts() -> void:
 			set_to.call("pump", _part("pump"))
 			set_to.call("gate", _hinged(Vector3(0, -0.0062, -0.0885), -0.42 * float(_now.gate)))
 		"longrifle": set_to.call("bolt", _part("bolt"))
+		"flintlock":
+			var cock := _hinged(GunModel._v3(_m.lock), -deg_to_rad(float(_m.hammer_turn)) * float(_now.hammer))
+			set_to.call("hammer", cock)
+			_thumb.transform = cock * Transform3D(Basis.IDENTITY, SPUR)
+			set_to.call("lid", _part("lid"))
+			set_to.call("rod", _part("rod"))
 		"revolver":
 			var hammer := _hinged(Vector3(0, 0.030, -0.0115), -deg_to_rad(float(_m.hammer_turn)) * float(_now.hammer))
 			set_to.call("hammer", hammer)
@@ -437,13 +484,15 @@ func _put(hand: ViewHand, at: Transform3D, look: Array) -> void:
 		# near the middle, up to the eye, the forearm hangs down out of the view
 		elbow = elbow.lerp(Vector3(0.20, -0.74, -0.02), smoothstep(0.16, 0.03, wrist.x))
 	elbow.y += minf(0.0, wrist.y + 0.30)
+	if hand.left and kind == "flintlock": elbow += Vector3(-0.10, 0.42, 0.0) * float(_now.elbow)      # (up, to pour)
 	hand.hold(shape, at * ViewHand.unframe(shape, hand.left), inv * elbow, look[2])
 
 func _r_shape(_moves_now: Moves) -> void:
-	_thumb.visible = kind == "revolver" and _cocking()
+	_thumb.visible = _cocking()
 
 ## is the thumb on the hammer?
 func _cocking() -> bool:
+	if kind == "flintlock": return (act == "half" and p > 0.12 and p < 0.56) or (act == "cock" and p > 0.20 and p < 0.70) or (act == "clear" and (p < 0.20 or (p > 0.77 and p < 0.94)))
 	return kind == "revolver" and ((act == "" and not jam and not out and ((_since > COCK.x - 0.05 and _since < COCK.y + 0.03) or _t < _up + 0.03)) or (act == "shut" and p > 0.74 and p < 0.98))
 
 ## where the hand should be, as what, how wide
@@ -549,6 +598,7 @@ func _show_held(m: Moves) -> void:
 			if parts.has(what):
 				(parts[what] as Node3D).transform = at
 				(parts[what] as Node3D).visible = in_hand or _mag_in
+	elif kind == "flintlock": _show_powder(m)
 	elif _was == "load":
 		_round.visible = _f >= m.held.x and _f < m.held.y
 		if _round.visible:
@@ -566,6 +616,26 @@ func _show_held(m: Moves) -> void:
 		var c := Vector3(0, -0.07, 0) if kind == "sidearm" else Vector3(0, -0.09, -0.14)
 		var fell := _fall_v * t + Vector3(0, -4.9 * t * t, 0)
 		_fall.transform = _gun.affine_inverse() * Transform3D(Basis.IDENTITY, fell) * _fall_at * Transform3D(Basis.IDENTITY, c) * Transform3D(spin, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -c)
+
+## the horn, what pours out of it, the ball
+func _show_powder(m: Moves) -> void:
+	_horn.visible = _was == "powder" or (_was == "half" and _f > 0.72)
+	if _horn.visible: _horn.transform = hand_l.palm.transform
+	var from := Vector3.ZERO
+	var to := Vector3.ZERO
+	if _was == "powder" and _f > 0.38 and _f < 0.68:
+		from = hand_l.palm.transform * HORN_TIP
+		to = (_g.muzzle as Vector3) + Vector3(0, 0, 0.004)
+	elif (_was == "prime" and _f > 0.58 and _f < 0.70) or (_was == "clear" and _f > 0.48 and _f < 0.62):
+		from = hand_l.palm.transform * (TIP.flintlock as Vector3)
+		to = GunModel._v3(_m.pan)
+	_pour.visible = from != to
+	if _pour.visible:
+		var down := to - from
+		var aside := Vector3.RIGHT if absf(down.normalized().x) < 0.9 else Vector3.UP
+		_pour.transform = Transform3D(Basis.looking_at(down, aside) * Basis.from_scale(Vector3(1, 1, down.length())), from)
+	_round.visible = _was == "ram" and _f < m.held.y
+	if _round.visible: _round.transform = Transform3D(Basis.IDENTITY, hand_l.palm.transform * (TIP.flintlock as Vector3))
 
 func _mag_with_hand() -> Transform3D:
 	return hand_l.palm.transform * _foot().affine_inverse()
@@ -765,7 +835,7 @@ func _scatter_load(m: Moves) -> void:
 # THE LONG RIFLE: the bolt up and back, rounds pressed down into it one by one, and the bolt home (Weapons.bolt_at)
 const PORT := Vector3(0.004, 0.045, -0.075)
 # a round's middle, from that of the fingers and thumb that hold it by their tips
-const TIP := {"revolver": Vector3(0, 0, -0.036), "longrifle": Vector3(0, 0, -0.045), "scatter": Vector3(0, 0, -0.036)}
+const TIP := {"flintlock": Vector3(0, 0, -0.016), "revolver": Vector3(0, 0, -0.036), "longrifle": Vector3(0, 0, -0.045), "scatter": Vector3(0, 0, -0.036)}
 func _bolt_gun(m: Moves, far: float, name: String) -> void:
 	if name == "open":
 		m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.16, Vector3(-0.004, -0.003, -0.004) * far, Vector3(-0.012, 0.01, -0.03) * far), _turned(0.42, Vector3(-0.022, 0.012, -0.016) * far, Vector3(0.0, 0.03, 0.19) * far),
@@ -865,3 +935,89 @@ func _revolver_clear(m: Moves) -> void:
 	m.num.wrench = [[WRENCH.x, 0.0], [WRENCH.y, 1.0]]
 	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.30, Vector3(-0.08, 0.060, -0.02), Vector3(0.12, 0.10, -0.20)), _turned(WRENCH.y, Vector3(-0.08, 0.070, -0.02), Vector3(0.16, 0.10, 0.25)), _turned(0.68, Vector3(-0.05, 0.030, 0.0), Vector3(0.02, 0.05, -0.08)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
 const WRENCH := Vector2(0.34, 0.52)
+
+# THE FLINTLOCK. The right hand holds it, muzzle up, and cocks it; the left does the rest: powder from the horn, the ball, the rod down on it
+# twice, a pinch in the pan and its lid shut
+const UP_AT := Vector3(-0.065, -0.075, -0.030)      # how it's held to load it...
+const UP_TURN := Vector3(0.94, -0.06, -0.26)
+const PAN_AT := Vector3(-0.045, 0.010, -0.030)      # ...and to put powder in its pan
+const PAN_TURN := Vector3(0.20, 0.72, 0.42)
+const HORN_TIP := Vector3(0.0, 0.0465, -0.1420)
+const SPUR := Vector3(0.0100, 0.0045, -0.0120)      # the cock's spur, from where the revolver's is
+
+func _up_way(t: float, off := Vector3.ZERO, turn := Vector3.ZERO, stop := true) -> Stand:
+	return _turned(t, UP_AT + off, UP_TURN + turn, stop)
+
+## the horn in the left hand, its mouth at a place on the gun (`off`: in the rig, from there), pointing `to` (in the rig)
+func _pouring(t: float, off: Vector3, to: Vector3, stop := true) -> Stand:
+	var turn := Basis.from_euler(UP_TURN).inverse()
+	var b := turn * Basis.looking_at(to.normalized(), Vector3.UP)
+	return _key(t, true, "fore", Transform3D(b, (_g.muzzle as Vector3) + turn * off - b * HORN_TIP), "", stop, 0.0225)
+
+## the fingers on the rod's head, or with the ball before the muzzle
+func _on_rod(t: float, at: Vector3, on := "", stop := true, off := Vector3.ZERO) -> Stand:
+	var turn := Basis.from_euler(UP_TURN)
+	var from := Vector3(-0.72, -0.52, 0.46)
+	return _key(t, true, "pinch", _fingers(true, at + turn.inverse() * off, UP_TURN, from, (turn * Vector3.FORWARD).cross(from)), on, stop)
+
+func _to_pan(t: float, at: Vector3, on := "", stop := true, off := Vector3.ZERO) -> Stand:
+	return _key(t, true, "pinch", _fingers(true, at + Basis.from_euler(PAN_TURN).inverse() * off, PAN_TURN, Vector3(-0.76, 0.12, 0.62), Vector3(0.1, 1.0, 0.1)), on, stop)
+
+func _horn_belt(t: float) -> Stand:
+	return _key(t, true, "fore", _to(BELT_L, Vector3(0.35, -0.55, 0.25)), "rig", true, 0.0225)
+
+func _flintlock_half(m: Moves) -> void:
+	m.l = [_away_l(0.0), _horn_belt(0.72), _horn_belt(1.0)]
+	m.num.hammer = [[0.0, 0.0], [0.18, 0.0], [0.45, float(_m.half) + 0.06], [0.52, float(_m.half)]]
+	m.num.lid = [[0.0, 1.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.45, Vector3(-0.045, 0.015, 0.010), Vector3(0.24, 0.45, 0.20)), _up_way(1.0)]
+
+func _flintlock_powder(m: Moves) -> void:
+	var down := Vector3(0.66, -0.52, -0.54)
+	m.l = [_horn_belt(0.0), _pouring(0.25, Vector3(-0.055, 0.030, 0.045), Vector3(0.80, 0.05, -0.60), false), _pouring(0.36, Vector3(-0.004, 0.013, 0.004), down), _pouring(0.50, Vector3(-0.003, 0.012, 0.003), down + Vector3(0, -0.10, 0)),
+		_pouring(0.69, Vector3(-0.004, 0.013, 0.004), down), _pouring(0.78, Vector3(-0.060, 0.030, 0.045), Vector3(0.80, 0.10, -0.60), false), _horn_belt(1.0)]
+	m.num.elbow = [[0.06, 0.0], [0.34, 1.0], [0.70, 1.0], [0.94, 0.0]]
+	m.gun = [_up_way(0.0), _up_way(0.36, Vector3(0, 0.004, 0), Vector3(0.05, 0, 0)), _up_way(0.69, Vector3(0, 0.002, 0), Vector3(0.06, 0, 0)), _up_way(1.0)]
+
+func _flintlock_ram(m: Moves) -> void:
+	m.held = Vector2(0.0, 0.215)
+	var mouth: Vector3 = _g.muzzle
+	var head := GunModel._v3(_m.rod_head)
+	m.l = [_key(0.0, true, "pinch", _to(BELT_L, Vector3(0.5, -0.4, 0.2)), "rig"), _on_rod(0.155, mouth + Vector3(0, 0, -0.030), "", false), _on_rod(0.205, mouth + Vector3(0, 0, -0.004)), _on_rod(0.235, mouth + Vector3(0, 0, -0.006)),
+		_on_rod(0.275, head, "rod", false, Vector3(-0.030, 0.0, 0.010)), _on_rod(0.305, head, "rod"), _on_rod(0.925, head, "rod"), _on_rod(0.965, head, "rod", false, Vector3(-0.050, -0.020, 0.020)), _key(1.0, true, "pinch", _to(Vector3(-0.17, -0.40, -0.32), Vector3(0.4, -0.3, 0.2)), "rig", false)]
+	m.num.rod = [[0.0, 0.0], [0.31, 0.0], [0.415, 1.0], [0.48, 2.0], [0.585, 3.0], [0.66, 2.35], [0.745, 3.0], [0.765, 3.0], [0.845, 2.0], [0.88, 1.0], [0.92, 0.0]]
+	m.num.elbow = [[0.05, 0.0], [0.32, -0.45], [0.88, -0.45], [1.0, 0.0]]
+	var tap := func(t: float, how: float) -> Stand: return _up_way(t, Vector3(0, -0.012, 0.004) * how, Vector3(-0.03, 0, 0.01) * how)
+	m.gun = [_up_way(0.0), _up_way(0.205, Vector3(0, -0.003, 0)), _up_way(0.33, Vector3(0.010, -0.018, 0.0), Vector3(-0.02, 0, 0)), _up_way(0.48, Vector3(0.008, -0.010, 0)), tap.call(0.585, 1.0), _up_way(0.66), tap.call(0.745, 1.2),
+		_up_way(0.845, Vector3(0, 0.002, 0)), _up_way(0.92, Vector3(0, -0.004, 0)), _up_way(1.0)]
+
+func _flintlock_prime(m: Moves) -> void:
+	var pan := GunModel._v3(_m.pan)
+	m.l = [_key(0.0, true, "pinch", _to(Vector3(-0.17, -0.40, -0.32), Vector3(0.4, -0.3, 0.2)), "rig", false), _key(0.20, true, "pinch", _to(BELT_L + Vector3(0.02, 0.06, 0), Vector3(0.5, -0.4, 0.2)), "rig"),
+		_to_pan(0.46, pan, "", false, Vector3(-0.030, 0.055, 0.010)), _to_pan(0.56, pan, "", true, Vector3(0, 0.020, 0)), _to_pan(0.62, pan, "", true, Vector3(0.004, 0.022, 0)), _to_pan(0.68, pan, "", true, Vector3(-0.002, 0.021, 0)),
+		_to_pan(0.735, Vector3.ZERO, "steel", true, Vector3(-0.004, 0.008, 0.006)), _to_pan(0.835, Vector3.ZERO, "steel", true, Vector3(-0.004, 0.008, 0.006)), _to_pan(0.90, pan, "", false, Vector3(-0.110, -0.030, 0.050)), _away_l(1.0)]
+	m.num.lid = [[0.0, 1.0], [0.735, 1.0], [0.82, 0.0]]
+	m.num.elbow = [[0.22, 0.0], [0.50, 0.25], [0.82, 0.25], [0.96, 0.0]]
+	m.gun = [_up_way(0.0), _turned(0.40, PAN_AT, PAN_TURN), _turned(0.735, PAN_AT, PAN_TURN), _turned(0.82, PAN_AT + Vector3(0, -0.006, 0.004), PAN_TURN + Vector3(0.04, 0, 0)), _turned(1.0, PAN_AT + Vector3(0.010, -0.008, 0), PAN_TURN * 0.85)]
+
+func _flintlock_cock(m: Moves) -> void:
+	m.l = [_away_l(0.0)]
+	m.num.hammer = [[0.0, float(_m.half)], [0.26, float(_m.half)], [0.55, 1.06], [0.64, 1.0]]
+	m.num.lid = [[0.0, 0.0]]
+	m.gun = [_turned(0.0, PAN_AT + Vector3(0.010, -0.008, 0), PAN_TURN * 0.85), _turned(0.30, Vector3(-0.045, 0.022, -0.020), Vector3(0.10, 0.60, 0.30)), _turned(0.55, Vector3(-0.040, 0.020, 0.004), Vector3(0.20, 0.48, 0.24)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+# broken off with the rod out: that goes back first
+func _flintlock_rodback(m: Moves) -> void:
+	var head := GunModel._v3(_m.rod_head)
+	m.l = [_on_rod(0.0, head, "rod"), _on_rod(0.80, head, "rod"), _away_l(1.0)]
+
+# only the pan has burnt: half cock, fresh powder in it, the lid, full cock
+func _flintlock_clear(m: Moves) -> void:
+	var pan := GunModel._v3(_m.pan)
+	m.l = [_away_l(0.0), _key(0.16, true, "pinch", _to(BELT_L + Vector3(0.02, 0.06, 0), Vector3(0.5, -0.4, 0.2)), "rig"), _to_pan(0.37, pan, "", false, Vector3(-0.030, 0.055, 0.010)), _to_pan(0.46, pan, "", true, Vector3(0, 0.020, 0)),
+		_to_pan(0.58, pan, "", true, Vector3(0.002, 0.022, 0)), _to_pan(0.64, Vector3.ZERO, "steel", true, Vector3(-0.004, 0.008, 0.006)), _to_pan(0.73, Vector3.ZERO, "steel", true, Vector3(-0.004, 0.008, 0.006)), _to_pan(0.80, pan, "", false, Vector3(-0.110, -0.030, 0.050)), _away_l(1.0)]
+	m.num.hammer = [[0.0, 0.0], [0.03, 0.0], [0.14, float(_m.half) + 0.06], [0.18, float(_m.half)], [0.80, float(_m.half)], [0.88, 1.06], [0.92, 1.0]]
+	m.num.lid = [[0.0, 1.0], [0.64, 1.0], [0.72, 0.0]]
+	m.num.elbow = [[0.18, 0.0], [0.42, 0.25], [0.72, 0.25], [0.94, 0.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.32, PAN_AT, PAN_TURN), _turned(0.64, PAN_AT, PAN_TURN), _turned(0.72, PAN_AT + Vector3(0, -0.006, 0.004), PAN_TURN + Vector3(0.04, 0, 0)),
+		_turned(0.88, Vector3(-0.040, 0.020, 0.004), Vector3(0.20, 0.48, 0.24)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]

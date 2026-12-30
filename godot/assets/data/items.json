@@ -1183,5 +1183,10 @@
   "bag": 9,
   "only": "fish",
   "desc": "A basket for fish and nothing else. What you catch goes in by itself; use it from your hand to open it"
+ },
+ "242": {
+  "id": 242,
+  "name": "Flintlock",
+  "stack": 1
  }
 }

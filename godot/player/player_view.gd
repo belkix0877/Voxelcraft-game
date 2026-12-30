@@ -556,7 +556,7 @@ func _tell_hands() -> void:
 	var s = interaction.held()
 	var spec := Guns.spec(_gun_id)
 	var h := _hands
-	var pistol := String(spec.get("kind", "")) in ["sidearm", "revolver"]
+	var pistol := String(spec.get("kind", "")) in GunBody.PISTOLS
 	h.act = ""
 	h.p = 0.0
 	if weapons._last_id != _gun_id: pass      # (just taken in hand: Weapons is still at the one before)
@@ -580,11 +580,13 @@ func _tell_hands() -> void:
 	h.jam = Guns.jammed(s)
 	h.shot_in = Guns.step_of(s) == 3
 	h.rounds = Guns.mag_of(s) if s != null else 0
+	h.steps = Guns.step_of(s)
+	h.struck = weapons.struck
 	h.back = h.rounds <= 0 or Guns.step_of(s) == 2
 	h.shots = weapons.shots
 	h.pull = Input.is_action_pressed("attack") and Game.is_playing()
-	# a pistol's other hand lets go to run, climb, or look it over; the revolver's comes only to aim
-	h.both = not pistol or (weapons.inspect <= 0.0 and not player.on_ladder and (weapons.ads > 0.3 if String(spec.kind) == "revolver" else not player.sprinting))
+	# a pistol's other hand lets go to run, climb, or look it over; the revolver's comes only to aim, and the flintlock is held in one
+	h.both = not pistol or (not spec.has("lock") and weapons.inspect <= 0.0 and not player.on_ladder and (weapons.ads > 0.3 if String(spec.kind) == "revolver" else not player.sprinting))
 
 ## the cases that came out since the last frame
 func _brass(g: Dictionary) -> void:

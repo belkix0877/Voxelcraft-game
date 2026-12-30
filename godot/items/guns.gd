@@ -1,10 +1,10 @@
 class_name Guns
 extends RefCounted
-## Gun specs from assets/data/guns.json (keyed by item key: SIDEARM, REPEATER, SCATTERGUN, LONG_RIFLE, REVOLVER) and the rules
+## Gun specs from assets/data/guns.json (keyed by item key: SIDEARM, REPEATER, SCATTERGUN, LONG_RIFLE, REVOLVER, FLINTLOCK) and the rules
 ## for magazines and attachments, ported from the web version (02_blocks.js / 17_game.js).
 ## A gun stack carries "mag" (rounds loaded; missing = full), "att" (fitted attachments), "step" while a reload stands
 ## unfinished (1: the old magazine or case is out, 2: the new rounds are in and it isn't shut yet; a bolt gun or revolver: 1 the bolt or cylinder is open,
-## a bolt gun 3: the spent case is still in it) and "jam" (true: a case is stuck).
+## a bolt gun 3: the spent case is still in it; a flintlock 1 to 4: so many of its movements are done, the last but one being the pan) and "jam" (true: a case is stuck).
 ## Besides damage, reload and so on, a gun may say: "aimSpread" and "sway" (its cone when aimed and still, and what
 ## moving adds), "range" and "far" (how far it reaches, and what's left of its damage from LESS_FROM blocks on), "zoom" [iron
 ## sights, scope], "steps" (how far through a reload each step is done: "open" the bolt, "out" the old magazine or case,
@@ -21,10 +21,14 @@ extends RefCounted
 ## which settles again, speed: how quickly}, "drift" (radians sideways, shot by shot through a burst, always the same) and "rest" (a
 ## block under the barrel steadies it).
 
+## A flintlock ("lock": how long after the trigger it goes off) is loaded in five movements ("work"), each done for good, and "jam" is the
+## chance of a flash in the pan. "full_to", "less_from": where its damage begins to go and where only "far" of it is left, if not as below.
+
 ## "gift": the one thing this gun does and no other: "run" (it shoots, and true, while you sprint or hang on a ladder; the others
 ## slow you to a walk, and on a ladder they want both hands), "focus" (each hit on the same creature draws its shots closer
 ## together), "throw" (up close it breaks off what a creature is about to do and throws it back), "through" (the shot goes on
-## through one creature into the next) and "quick" (it's up at once, and the first shot goes exactly where you look).
+## through one creature into the next), "quick" (it's up at once, and the first shot goes exactly where you look) and "smoke" (its smoke
+## hangs where you shot, and creatures don't see through it: entities/smoke_banks.gd).
 
 const FOCUS_HITS := 10           # so many hits on one creature, and the shots are as close together as they get
 const FOCUS_BEST := 0.3          # what's left of the spread then
@@ -44,6 +48,7 @@ static func gift_line(g: Dictionary) -> String:
 		"throw": return "Up close: breaks off an attack and throws the foe back"
 		"through": return "Goes through one creature into the next"
 		"quick": return "Up in a blink, and its first shot goes where you look"
+		"smoke": return "Its smoke hides you for four seconds"
 	return ""
 
 const FULL_TO := 30.0            # blocks: all of its damage as far as this...
@@ -51,7 +56,7 @@ const LESS_FROM := 50.0          # ...and "far" of it from here on
 
 ## what's left of a round's damage so far out
 static func left_at(g: Dictionary, dist: float) -> float:
-	return lerpf(1.0, float(g.get("far", 0.7)), clampf((dist - FULL_TO) / (LESS_FROM - FULL_TO), 0.0, 1.0))
+	return lerpf(1.0, float(g.get("far", 0.7)), clampf((dist - float(g.get("full_to", FULL_TO))) / (float(g.get("less_from", LESS_FROM)) - float(g.get("full_to", FULL_TO))), 0.0, 1.0))
 
 static var _lifts := {}
 ## how far up the barrel points when you look level (radians, small), so that a round crosses the line you look along at "set_for" blocks
@@ -138,6 +143,7 @@ static func clean_notes(from: Dictionary, onto: Dictionary) -> void:
 	if g.has("steps") and (step is float or step is int) and int(step) in [1, 2] and not (int(step) == 2 and mag_of(onto) <= 0):
 		onto.step = int(step)
 	if String(g.get("kind", "")) == "revolver" and (step is float or step is int) and int(step) == 1: onto.step = 1
+	if g.has("lock") and (step is float or step is int) and int(step) in [1, 2, 3, 4] and mag_of(onto) <= 0: onto.step = int(step)
 	if g.get("bolt", false) and (step is float or step is int) and int(step) in [1, 2, 3]:      # (2: from before it held five)
 		onto.step = 1 if int(step) == 2 else int(step)
 	if from.get("jam") is bool and from.jam:

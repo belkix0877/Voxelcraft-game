@@ -4,7 +4,7 @@ extends RefCounted
 ## The hands do there what they do in first person: GunHands says where they are on the gun, and the arms reach for that
 ## (MobModel.reach), so a reload seen from behind is the same reload. In the model's space: it faces +z, its left is +x.
 
-const PISTOLS := ["sidearm", "revolver"]
+const PISTOLS := ["sidearm", "revolver", "flintlock"]
 # where the grip is, and how far the barrel is turned left and tipped down, while it's carried
 const CARRY := Vector3(-0.17, 1.02, 0.20)
 const CARRY_TURN := Vector2(0.72, 0.22)
