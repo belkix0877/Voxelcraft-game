@@ -9,6 +9,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     Everything in the world is shared: the land, creatures and who they hunt, what lies about, chests and furnaces (one person at a time),
     the weather, lightning, forest fires, trees that fall, the Barrows, the Drowned Hollows and the Noonwells.
   - **A name of your own there**, 3 to 24 characters, and **a chat** (T). Blocked words can't be a name and are starred out in the chat.
+  - **A flintlock pistol** (by Joe), made at the gunsmith bench: one very hard shot, loaded again by hand with horn, ball and rod. Its smoke hangs
+    in the air, and creatures don't see you through it.
+  - **You see your friends reload** (by Joe), with every gun, the way they do it, and the flash of their shots.
   - **The night goes by when everybody is in bed.** What you carry in a friend's world stays there for the next visit.
   - Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while friends are here.
 

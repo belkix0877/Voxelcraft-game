@@ -1023,7 +1023,7 @@ func animate(m, dt: float) -> void:
 						# the food up to the mouth
 						q = q.slerp(Quaternion(Vector3.UP, 0.45) * Quaternion(Vector3.RIGHT, -1.3), clampf(p_eat, 0.0, 1.0))
 					var aim: float = m.get("aim") if m.get("aim") != null else 0.0
-					if aim > 0.01:
+					if aim > 0.01 and (right or not reach.get("lone", false)):      # (lone: a flintlock is held out in one hand)
 						# aiming: both arms up to the eye line, following the look up and down, the left hand
 						# reaching across to support the gun or hold the bow
 						var ap: float = m.get("aim_pitch") if m.get("aim_pitch") != null else 0.0
@@ -1075,7 +1075,7 @@ func animate(m, dt: float) -> void:
 				bend = lerpf(bend, 0.45 + 0.35 * sin(t * 3.2 + 0.6), clampf(p_swim, 0.0, 1.0))
 				bend = lerpf(bend, 0.55, clampf(p_sit, 0.0, 1.0))
 				var aim_e: float = m.get("aim") if m.get("aim") != null else 0.0
-				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
+				if right_e or not reach.get("lone", false): bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
 				if not reach.is_empty():
 					var share := _share(right_e, p_reach, attack)
 					var arm := "armR" if right_e else "armL"

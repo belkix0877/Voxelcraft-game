@@ -30,6 +30,7 @@ var _gun: Node3D
 var _gun_parts := {}               # body, mag, pump, att_*: MeshInstance3D
 var _hands: GunHands                 # both hands, and what they move on it
 var _gun_flash: MeshInstance3D
+var _smoke_shade := 0.85               # (it doesn't shine in the dark)
 var _pan_flash: MeshInstance3D          # ...and of the powder in a flintlock's pan
 var _pan_seen := 0
 var _cases_seen := 0
@@ -299,7 +300,7 @@ func _build_gun(id: int, att: Array) -> void:
 	_gun_att = str(att)
 	if weapons != null: _tell_hands()
 	if same: _hands.refit(_gun_parts)
-	else: _hands.take_up(id, _gun_parts, weapons != null and weapons.quick_hand(interaction.held()))
+	else: _hands.take_up(id, _gun_parts, weapons.up_of(interaction.held()) if weapons != null else 0.0)
 	_cases_seen = weapons.cases if weapons != null else 0
 
 ## a model's right arm (its parts from characters.json) held straight, with the shoulder at the origin and faces shaded;
@@ -454,6 +455,7 @@ func _process(dt: float) -> void:
 		_gun_mat.set_shader_parameter("light_level", level)
 		_bow_mat.set_shader_parameter("light_level", level)
 		_proxy.sky = l.x / 15.0
+		_smoke_shade = 0.85 * lerpf(0.34, 1.0, level)
 		_proxy.blk = maxf(l.y / 15.0, hand)
 	_pose_first_person()
 	_pose_body(dt if not Game.halted() else 0.0)   # no jogging on the spot behind the pause menu
@@ -556,7 +558,7 @@ func _pose_gun() -> void:
 	_gun_flash.visible = weapons.flash > 0.0
 	if _gun_flash.visible:
 		_gun_flash.transform = Transform3D(Basis(Vector3.BACK, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.15)), g.muzzle)
-	_pan_flash.visible = weapons.pan > 0.0
+	_pan_flash.visible = weapons.pan > 0.0 and _hands.kind == "flintlock"      # (not on the gun you take next)
 	if _pan_flash.visible:      # (up out of the pan, and out to the side)
 		var up := Basis(Vector3.BACK, randf_range(-0.7, -0.3)) * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.BACK, randf() * TAU)
 		_pan_flash.transform = Transform3D(up.scaled(Vector3.ONE * randf_range(0.45, 0.62)), GunModel._v3(GunModel.model_of(_gun_id).pan))
@@ -692,7 +694,7 @@ func _update_fx(dt: float) -> void:
 		else:
 			node.position += f.vel * dt
 			node.scale = Vector3.ONE * (1.0 + t * 1.6)
-			(f.mat as StandardMaterial3D).albedo_color.a = 0.45 * (1.0 - t) * minf(1.0, t * 8.0)
+			(f.mat as StandardMaterial3D).albedo_color = Color(_smoke_shade, _smoke_shade, _smoke_shade, 0.45 * (1.0 - t) * minf(1.0, t * 8.0))
 
 ## the skateboard under your feet while riding, spinning through tricks
 func _pose_board() -> void:

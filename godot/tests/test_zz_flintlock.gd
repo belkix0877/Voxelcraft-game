@@ -42,7 +42,7 @@ func test_in_a_world() -> String:
 			for x in range(-8, 9): main.world.set_block(b.x + x, b.y - 1, b.z + z, Blocks.STONE)
 		main.sim.clear()
 		main.time_of_day = 0.9
-		for part: Callable in [_a_shot, _loading, _kept, _flash_in_the_pan, _under_water, _hidden, _forgets, _bows_and_bosses, _a_friend]:
+		for part: Callable in [_a_shot, _loading, _kept, _flash_in_the_pan, _next_gun, _under_water, _hidden, _forgets, _bows_and_bosses, _a_friend]:
 			Weapons.dice = 1.0
 			p.spawn_at(Vector3(b.x + 0.5, b.y, b.z + 0.5))
 			p.yaw = 0.0
@@ -172,6 +172,24 @@ func _flash_in_the_pan() -> String:
 	await _pull()
 	await _frames(5)
 	return "" if int(s.mag) == 0 else "it still doesn't shoot"
+
+## taken right after the shot, the next gun comes up later, and draws nothing of the pan; a while after it, no later than ever
+func _next_gun() -> String:
+	for wait: int in [0, 40]:
+		await _take(1)
+		inv.slots[2] = Items.mk_stack(_id("SIDEARM"))
+		inv.slots[2].mag = 5
+		await _pull()
+		await _frames(4 + wait)
+		if int(inv.slots[0].mag) != 0: return "no shot"
+		main.interaction.select(2)
+		await _frames(2)
+		var own := float(Data.tables.guns.SIDEARM.up)
+		var late := w.cd - own + 0.03
+		if (late < 0.25) == (wait == 0): return "%d ticks after the shot the Sidearm is %.2f s late" % [wait, late]
+		if wait == 0 and main.view._pan_flash.visible: return "the pan burns on the Sidearm"
+	return ""
+
 
 func _under_water() -> String:
 	var s := await _take(1)

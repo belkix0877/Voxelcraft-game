@@ -58,6 +58,7 @@ var _full_ms := -100000
 var _quick_t := 0.0             # drawn in a blink (the "quick" gift): so long its first shot still goes exactly where you look
 var _quick_wait := 0.0          # ...and so long till that can be done again
 var _taken := 10.0              # seconds since this gun was taken in hand
+var _away := 0.0                # the hand is still thrown up by a flintlock's shot: what you take next comes up so much later
 var _up_in := 0.3               # ...and how many it takes to come up
 const STRIKE_TIME := 0.8        # from one shove to the next
 const STRIKE_PUSH := 7.0        # and how hard it is: a step's room from a zombie
@@ -335,6 +336,7 @@ func _update_gun(dt: float) -> void:
 	cd -= dt
 	_work_pump(dt)
 	strike_t = maxf(0.0, strike_t - dt)
+	_away = maxf(0.0, _away - dt)
 	_quick_t = maxf(0.0, _quick_t - dt)
 	_quick_wait = maxf(0.0, _quick_wait - dt)
 	_focus_t -= dt
@@ -368,8 +370,8 @@ func _update_gun(dt: float) -> void:
 		pump = 0.0
 		racking = false
 		_hull = false
-		_quick_t = Guns.QUICK_UP + Guns.QUICK_HOLDS if quick_hand(s) else 0.0
-		_up_in = Guns.QUICK_UP if _quick_t > 0.0 else float(spec.up)
+		_up_in = up_of(s)
+		_quick_t = _up_in + Guns.QUICK_HOLDS if quick_hand(s) else 0.0
 		cd = _up_in
 		_taken = 0.0
 		_burst = 0
@@ -664,6 +666,9 @@ func _lose_focus() -> void:
 	_focus = 0
 	_focus_on = null
 
+## how long this gun takes to come up now
+func up_of(s) -> float: return (Guns.QUICK_UP if quick_hand(s) else float(Guns.spec(int(s.id)).up)) + _away
+
 ## would this gun, taken in hand now, come up in a blink?
 func quick_hand(s) -> bool:
 	return Guns.is_gun(s) and String(Guns.spec(int(s.id)).get("gift", "")) == "quick" and _quick_wait <= 0.0 \
@@ -729,6 +734,7 @@ func _go_off(s: Dictionary, spec: Dictionary) -> void:
 		return
 	s.mag = Guns.mag_of(s) - 1
 	cd = float(spec.rate)
+	_away = float(spec.get("away", 0.0))
 	inspect = 0.0
 	if spec.get("pump", false):
 		pump = PUMP_TIME
@@ -949,7 +955,7 @@ func _announce() -> void:
 	var d := {"visible": false}
 	if Guns.is_gun(s):
 		d = {"visible": true, "mag": Guns.mag_of(s), "cap": Guns.mag_cap(s), "reserve": inv.count(Guns.ammo_id(s)) if not player.creative else -1,
-			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s), "focus": Guns.FOCUS_HITS if _quick_t > 0.0 else _focus}
+			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s), "lock": Guns.spec(int(s.id)).has("lock"), "focus": Guns.FOCUS_HITS if _quick_t > 0.0 else _focus}
 		if reload <= 0.0 and Guns.step_of(s) > 0 and Guns.spec(int(s.id)).has("lock"):
 			d.reloading = _loaded_so_far(Guns.spec(int(s.id)), Guns.step_of(s))
 			d.waiting = true

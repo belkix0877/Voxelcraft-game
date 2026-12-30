@@ -295,6 +295,13 @@ Each boss opens the way to the next, and the journal always names the next step.
   aim. **R** swings the cylinder out, the empties fall, and only the missing rounds go in, one at a time; pull the trigger
   and it shuts on what's in it. It shoots Rounds and takes no fittings. It is up in a blink: pull the trigger as you take it out,
   even at a run, and the shot goes exactly where you look. Four gold corners round the crosshair show it. It needs a moment's rest before it does that again.
+- **The Flintlock:** two iron, one gold and one plank at the gunsmith bench. One ball, the hardest shot there is up close: 20 damage to 12 blocks,
+  half of that from 25 on. Then **R** loads it by hand, over four seconds: half cock, powder from the horn, the ball rammed down,
+  a pinch in the pan, full cock. Each of these stays done, so load between two dodges. Its **smoke** hangs where you shot for four seconds, and creatures
+  don't see you through it: a skeleton lowers its bow, and a zombie comes to where it saw you last and gives up if you're gone. So
+  shoot, and move. Bosses and the beasts with a name aren't fooled, and a second shot out of the smoke tells them where you are. The wind carries it off,
+  and rain thins it. About once in a hundred only the powder in the pan burns: R puts fresh powder in. It doesn't fire under water. It throws your hand up, so what
+  you take right after the shot comes up a little later.
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
   right-click for a 360 shuvit, crouch to grab.
 

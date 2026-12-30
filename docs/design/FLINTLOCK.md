@@ -1,6 +1,6 @@
-# The flintlock pistol (plan, Joe, Dec 29)
+# The flintlock pistol (plan, Joe, Dec 29; built Dec 30, for 1.5.0)
 
-For after 1.5. A plan only: nothing is built, and nothing will be before the player says so. It grows from WEAPONS.md: "a one-shot that hits
+The player said yes on Dec 29. What is built differs from the plan only where "As built" says so. It grows from WEAPONS.md: "a one-shot that hits
 really hard but takes ages to reload", agreed on the call, and made at the bench, as the player wants the older guns to be.
 
 **In short:** one shot that drops a zombie, then over four seconds of loading by hand. The shot leaves a thick bank of smoke, and nothing sees
@@ -33,6 +33,22 @@ you through it. You shoot, step aside, and they've lost you.
 
 **Cost on Medium:** nothing without smoke; with it I'd allow 0.1 ms and one more thing to draw. **Size:** about as much work as the Revolver.
 
+## As built
+
+- **A stuck creature's way:** as Alex put it, neither only lost from sight nor forgotten at once. It walks to where it saw you last, strikes nothing
+  there, and forgets you if you aren't there, or after five seconds. Nearer than two blocks it sees you anyway.
+- **Fresh powder in the pan** takes 1.0 s, not 0.8: the hand has to come from your belt.
+- **Fights** (Mike's rig, 36 of each, Normal and Hard, two zombies, and two with a skeleton): a pistol shot and then the Sidearm won 21 % sooner than the
+  Sidearm alone. Less damage would have had to go down to 13, and it wouldn't kill a zombie any more. So the damage stays, and the kick costs time
+  instead: what you take up right after the shot comes up 0.4 s later ("away"). Now it's 10 % sooner on average, 6 to 16.
+- **What it costs** (cloud, no graphics card, Medium): the view 0.79 ms a frame, as with the Sidearm or the Revolver; a bank of smoke 0.02 ms, four 0.06,
+  and one more thing to draw.
+- **At night** the smoke is paler than what stands about, and so is every gun's: muzzle smoke used to shine in the dark.
+- **Against a wall** the smoke stays on your side of it; under a roof neither wind nor rain gets at it. In heavy rain it lasts 2.6 s.
+- **Held in one hand**, aimed too, and drawn across from the left: no other gun is.
+- **With friends:** the host keeps the smoke its creatures look through, a guest's too. From a guest it takes only which way the smoke went,
+  one bank in two seconds; where they stand it knows itself.
+
 ## Patents and look-alikes
 
 A web search on Dec 29, two questions, not a search of a patent database, and no lawyer's view.
@@ -42,9 +58,3 @@ A web search on Dec 29, two questions, not a search of a patent database, and no
 - **Look-alikes:** flintlocks, muskets and powder horns are in Terraria and many Minecraft mods (Musket Mod, Black Powder, Flint'n'Powder,
   Colonial Arms). The kind of gun is history and free to use; our model, name, icon and movements are our own and copy none of theirs. I haven't
   looked into each mod for one whose smoke hides you.
-
-## To be asked
-
-- **The player:** should it be built, and is the smoke the ability they want for it?
-- **Alex:** may a creature forget you (`memory` and `angry` to nought) when smoke hides you, or only lose sight, so that a zombie you hit still comes?
-  I'd say forget, or it does nothing for the one you need it for.

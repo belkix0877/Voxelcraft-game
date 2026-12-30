@@ -230,6 +230,7 @@
  "FLINTLOCK": {
   "push": 5.0,
   "kind": "flintlock",
+  "away": 0.4,
   "gift": "smoke",
   "mag": 1,
   "dmg": 20,

@@ -161,9 +161,9 @@ func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	return m
 
 ## this gun is taken in hand: `of`: its parts' nodes, by name
-func take_up(id: int, of: Dictionary, quick := false) -> void:
+func take_up(id: int, of: Dictionary, up := 0.0) -> void:
 	kind = String(Guns.spec(id).get("kind", ""))
-	_up = Guns.QUICK_UP if quick else float(Guns.spec(id).get("up", 0.3))
+	_up = up if up > 0.0 else float(Guns.spec(id).get("up", 0.3))
 	parts = of
 	_g = GunModel.meshes(id)
 	_m = GunModel.model_of(id)

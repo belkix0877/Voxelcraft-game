@@ -107,7 +107,10 @@ func _process(dt: float) -> void:
 	if _light_t <= 0.0 and world != null:
 		_light_t = 0.25
 		var l := world.approx_light(banks[-1].middle())
-		material_override.set_shader_parameter("light_level", clampf(maxf(l.x / 15.0 * (0.12 + 0.88 * Game.daylight), l.y / 15.0), 0.08, 1.0))
+		# (at night it's paler than what stands about, as smoke is, and has the moon's blue)
+		var out := l.x / 15.0 * (0.45 + 0.55 * Game.daylight)
+		var moon := Vector3.ONE.lerp(Vector3(0.76, 0.85, 1.0), (1.0 - Game.daylight) * (1.0 if out > l.y / 15.0 else 0.0))
+		material_override.set_shader_parameter("light_level", moon * clampf(maxf(out, l.y / 15.0), 0.10, 1.0))
 
 func _make() -> void:
 	var m := QuadMesh.new()
@@ -128,7 +131,7 @@ static func material() -> ShaderMaterial:
 		_shader.code = """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 global uniform bool opengl_srgb;
-uniform float light_level = 1.0;
+uniform vec3 light_level = vec3(1.0);
 varying float near;
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * length(MODEL_MATRIX[0].xyz), INV_VIEW_MATRIX[1] * length(MODEL_MATRIX[1].xyz), INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);

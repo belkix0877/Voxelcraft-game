@@ -79,7 +79,7 @@ static func reach(body: MobModel, m: Moment, dt := 0.0) -> void:
 	for arm: String in now:      # (no arm is quicker than this, however short its way is in first person)
 		if dt > 0.0 and m.was.has(arm): now[arm] = (m.was[arm] as Vector3).move_toward(now[arm], QUICKEST * dt)
 	m.was = now
-	body.reach = {"armL": now.armL, "armR": now.armR, "gun": true, "left": m.left, "up": m.up}
+	body.reach = {"armL": now.armL, "armR": now.armR, "gun": true, "left": m.left, "up": m.up, "lone": m.kind == "flintlock"}
 
 ## after it: the gun, where the hands have it; in the right fist, across the body, while the arms do something else (climbing, riding)
 static func hold(body: MobModel, gun: Node3D, m: Moment) -> void:

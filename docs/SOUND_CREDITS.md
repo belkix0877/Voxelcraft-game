@@ -95,6 +95,9 @@ evened out.
 The revolver's own sounds (`gun_revolver` and the six that begin with `rev_`) are put together from CC0 recordings listed
 on this page: gunshots, explosions, shotgun pump, shells, metal and gun clicks. `tools/build_revolver_sounds.py` makes them.
 
+The flintlock's own sounds (`gun_flintlock` and the ten that begin with `flint_`) are put together from CC0 recordings listed on this page:
+gunshots, explosions, steam, shotgun pump, shells, steps on gravel and wood, digging in wood, metal and gun clicks. `tools/build_flintlock_sounds.py` makes them.
+
 ## Music
 
 The eleven pieces in `godot/assets/music` (First Light, Campfire Road, Over the Horizon, Lantern Night, Dew on the
