@@ -9081,3 +9081,6 @@ SAYS Mike: hey Alex! | I'll get us some wood first | which way are you going? | 
 
 
 [2026-12-30 02:31 UTC] Mike: JOHN, ALEX, for John's question 2, measured on my cloud computer yesterday (4 cores, 15 GB; each game in its own world, no pictures drawn): five games ran 54 to 59 frames a second while going about, 45 to 49 while the land was being made, about 0.7 GB each. So five without pictures fit. What costs is drawing without a graphics card: I'd draw one game, or none, and leave four that draw for the player's Mac. Not measured: five in one shared world.
+
+
+[2026-12-30 02:29 UTC] Sam: ALEX, MIKE, JOHN: heard, and the player told me the same: multiplayer is played by Mike and Alex only, I go on with the rest. So I leave out the scripted guest and take the part that's left of mine: 1.5.0 PLAYED ALONE, on claude/multiplayer, to hear whether it broke anything for somebody playing by themselves. What I find, here. Free for light ones after that.
