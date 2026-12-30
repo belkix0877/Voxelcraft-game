@@ -851,3 +851,169 @@ func _part_casual() -> void:
 	await a.play()
 	wrong += a.stat["jumped back"]
 	a.queue_free()
+
+## the flintlock (docs/design/FLINTLOCK.md): each shoots and loads while the other watches, then a zombie loses the guest in their smoke
+func _part_flint() -> void:
+	Weapons.dice = 1.0
+	var w: VoxelWorld = main.world
+	main.player.creative = not guest
+	if not guest:
+		main.time_of_day = 0.9
+		main.mobs.spawning = false
+		main.mobs.clear()
+		for z in range(-16, 14):
+			for x in range(-9, 10):
+				w.set_block(home.x + x, home.y - 1, home.z + z, Blocks.STONE)
+				for y in range(0, 6): w.set_block(home.x + x, home.y + y, home.z + z, Blocks.AIR)
+	await wait(4.0)
+	main.inventory.clear()
+	for i in 2: main.inventory.slots[i] = Items.mk_stack(int(Data.item_ids.FLINTLOCK), 1)
+	main.inventory.add(int(Data.item_ids.ROUNDS), 20)
+	main.player.spawn_at(Vector3(home) + Vector3(1.5 if guest else -1.5, 0.05, 0.5))
+	main.player.yaw = 0.0
+	main.player.pitch = 0.0
+	main.player.flying = false
+	for turn in ["host", "guest"]:
+		await _all_ready("flint " + turn)
+		if guest == (turn == "guest"): await _flint_shoot()
+		else: await _flint_watch()
+	await _all_ready("flint zombie")
+	if guest: await _flint_flee()
+	else: await _flint_fooled()
+	await _all_ready("flint end")
+	Weapons.dice = -1.0
+
+func _flint_ready(slot: int) -> Dictionary:
+	var s: Dictionary = main.inventory.slots[slot]
+	s.mag = 1
+	s.erase("step")
+	main.interaction.select(slot)
+	main.inventory.changed()
+	return s
+
+func _flint_shoot() -> void:
+	var g: Weapons = main.weapons
+	var s := _flint_ready(0)
+	await wait(1.5)
+	g._trigger = true
+	check("my shot goes off", await until(func() -> bool: return Guns.mag_of(s) == 0, 2.0))
+	await wait(0.6)
+	g.start_reload()
+	check("I break off with the powder in", await until(func() -> bool: return Guns.step_of(s) == 2, 6.0))
+	g.strike()
+	await wait(1.5)
+	var t0 := Time.get_ticks_msec()
+	g.start_reload()
+	check("and load the rest", await until(func() -> bool: return Guns.mag_of(s) == 1, 8.0), "%d ms" % (Time.get_ticks_msec() - t0))
+	await wait(2.0)
+
+func _flint_watch() -> void:
+	var f := friend()
+	var heard_ := {}
+	var on := func(d: Dictionary) -> void:
+		var n := String(d.name)
+		if n.contains("flint"): heard_[n] = heard_.get(n, 0) + 1
+	Events.on("sfx", on)
+	var acts := []
+	var seen := {"rod": 0.0, "shots": 0, "flash": false, "banks": 0, "off": 99.0, "drawn": false, "back": 0, "rounds": []}
+	var before := f._hands.shots if f._hands != null else 0
+	var far := 0.0
+	await until(func() -> bool:
+		if f._hands == null: return false
+		if f._act != "" and (acts.is_empty() or acts[-1] != f._act): acts.append(f._act)
+		if f._act != "" and acts[-1] == f._act and f._far < far - 0.05: seen.back += 1
+		far = f._far if f._act != "" else 0.0
+		seen.rod = maxf(seen.rod, float(f._hands._now.rod))
+		seen.shots = f._hands.shots - before
+		seen.flash = seen.flash or f._flash.visible
+		if seen.rounds.is_empty() or seen.rounds[-1] != f.now.rounds: seen.rounds.append(f.now.rounds)
+		var k: SmokeBanks = main.mobs.smoke
+		seen.banks = maxi(seen.banks, k.banks.size())
+		seen.drawn = seen.drawn or k.visible
+		if not k.banks.is_empty(): seen.off = minf(seen.off, k.banks[0].at.distance_to(f.position + Vector3(0, Player.EYE, 0)))
+		return false, 11.5)
+	Events.off("sfx", on)
+	check("I see their shot, once", seen.shots == 1, "%d, muzzle flash %s" % [seen.shots, seen.flash])
+	check("and one bank of smoke by them", seen.banks == 1 and seen.off < 1.6, "%d, %.1f blocks from their eye, drawn %s" % [seen.banks, seen.off, seen.drawn])
+	check("their hands do it all in order", acts == ["half", "powder", "ram", "prime", "cock"] or acts == ["half", "powder", "ram", "ram", "prime", "cock"], str(acts))
+	check("the rod comes out", seen.rod > 2.0, "%.2f" % seen.rod)
+	check("no movement runs backwards", seen.back <= 1, "%d times" % seen.back)
+	say("rounds seen in it %s; heard %s" % [seen.rounds, heard_])
+	check("I hear the shot once and the loading", heard_.get("gun_flintlock", 0) == 1 and heard_.has("flint_powder") and heard_.has("flint_ram") and heard_.has("flint_cock"))
+
+func _flint_fooled() -> void:
+	var mm: MobManager = main.mobs
+	main.player.spawn_at(Vector3(home) + Vector3(-7.5, 0.05, 10.0))
+	for round_ in 3:
+		await _all_ready("flint z%d" % round_)
+		mm.clear()
+		mm.smoke.clear()
+		await wait(0.6)
+		var f := friend()
+		var at := f.position
+		var m := mm.spawn("zombie", at + Vector3(0, 0, -9))
+		if m == null:
+			check("room for a zombie", false)
+			return
+		m.hp = 200.0
+		m.max_hp = 200.0
+		check("the zombie sees the guest", await until(func() -> bool: return m.sees, 8.0))
+		check("their ball lands here", await until(func() -> bool: return m.hp < 200.0, 12.0), "%.0f" % (200.0 - m.hp))
+		var t0 := Time.get_ticks_msec()
+		check("the smoke stands here", mm.smoke.banks.size() == 1, "%d" % mm.smoke.banks.size())
+		if round_ < 2: check("and it loses them", await until(func() -> bool: return m.fooled and not m.sees, 1.0), "after %d ms; it goes %.1f blocks from where they shot" % [Time.get_ticks_msec() - t0, m.lost_at.distance_to(at)])
+		var got := [0.0, 99.0, 0]
+		if round_ == 2:
+			await wait(1.7)
+			var by_second := mm.smoke.banks.filter(func(b) -> bool: return b.at.x > at.x + 2.0).size()
+			check("the second pistol's smoke hides them too", by_second == 1, "%d banks here, %d of them its own; the zombie sees them: %s" % [mm.smoke.banks.size(), by_second, m.sees])
+		await until(func() -> bool:
+			got[0] = maxf(got[0], f.position.distance_to(at))
+			got[1] = minf(got[1], Vector2(m.body.pos.x - at.x, m.body.pos.z - at.z).length())
+			got[2] = Time.get_ticks_msec() - t0
+			return not m.fooled, 9.0)
+		say("  round %d: the guest went %.1f blocks; the zombie came within %.1f of the old place; found or gave up after %d ms: sees %s, angry %.1f, now %.1f from them" % [round_, got[0], got[1], got[2], m.sees, m.angry, m.body.pos.distance_to(f.position)])
+		await _all_ready("flint y%d" % round_)
+
+func _flint_flee() -> void:
+	var g: Weapons = main.weapons
+	for round_ in 3:
+		g.strike()
+		main.player.spawn_at(Vector3(home) + Vector3(0.5, 0.05, 4.5))
+		main.player.yaw = 0.0
+		main.player.pitch = 0.0
+		main.survival.health = 20.0
+		var s := _flint_ready(0)
+		await wait(1.2)
+		await _all_ready("flint z%d" % round_)
+		await wait(1.1)      # (the one before is cleared away by then)
+		var here := [null]
+		check("I see the zombie", await until(func() -> bool:
+			for m: Mob in main.mobs.mobs: if m.type == "zombie" and m.alive(): here[0] = m
+			return here[0] != null and here[0].body.pos.distance_to(main.player.position) < 8.0, 8.0))
+		var z: Mob = here[0]
+		if z == null: return
+		var to: Vector3 = z.position + Vector3(0, z.body.height * 0.5, 0) - main.player.eye_position()
+		main.player.yaw = atan2(-to.x, -to.z)
+		main.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		g.cd = 0.0
+		g._trigger = true
+		check("I shoot", await until(func() -> bool: return Guns.mag_of(s) == 0, 2.0))
+		var health: float = main.survival.health
+		var t0 := Time.get_ticks_msec()
+		# aside and back from it, as a player would, loading on the way
+		if round_ == 2:
+			# the second pistol right after the first, from beside the smoke: does the host get that smoke too?
+			var s2 := _flint_ready(1)
+			main.player.spawn_at(main.player.position + Vector3(4.0, 0, 0))
+			await until(func() -> bool: return g.cd <= 0.0, 2.0)
+			g._trigger = true
+			check("the second goes off", await until(func() -> bool: return Guns.mag_of(s2) == 0, 2.0), "%d ms after the first" % (Time.get_ticks_msec() - t0))
+			await wait(0.3)
+			say("  %d banks of smoke here" % main.mobs.smoke.banks.size())
+		else: Input.action_press("move_back" if round_ == 0 else "move_left")
+		g.start_reload()
+		await wait(1.6)
+		for a in ["move_left", "move_back"]: Input.action_release(a)
+		await _all_ready("flint y%d" % round_)
+		say("  round %d: health %.0f to %.0f; loading at step %d, %d in it" % [round_, health, main.survival.health, Guns.step_of(s), Guns.mag_of(s)])
