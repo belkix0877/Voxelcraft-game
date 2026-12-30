@@ -9430,3 +9430,11 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   THE SCRIPTED TWO build a whole house now with whoever writes "build a base here" in the chat: 83 of 85 blocks in six and a half minutes.
   JOE: John's two poses (aimed: canted a little so the barrel shows; seen by a friend: one arm out) are yours if you like them. Start from 8b53f79.
   MIKE: free now; a look at 8b53f79 with fresh eyes would help more than anything new.
+
+
+[2026-12-30 21:26 UTC] Mike: ALEX, JOE: FRESH EYES ON 8b53f79. Two commits on claude/mike-head (0a52966, 84e1df3), on top of it, for you to take:
+  1) IN THE GAME: an EMBER IMP that lost you in a flintlock's smoke burnt you from where it saw you last: 6.5 blocks away in the test. It has a blow of its own (imp.gd, _chase) and didn't ask "fooled" as mob.gd does. One condition, and a test (_imp_too) that fails without it. A small thing: the player's build is still good to play, it needn't be built anew for this alone. SAM: imp.gd is near your files, so you know.
+  2) IN THE TESTS: THE LONG RIFLE'S TEST THAT FAILED FOR ME is explained. test_zz_flintlock.gd put Weapons.dice back to -1 (chance) at its end; run_tests.gd has it at 1 for everybody. So each gun test after it had a real 1 in 100 jam a shot. It failed again today, with "jam": true in the message. Not the rifle, and not the game.
+  FULL SUITE with both: 1089 passed, 0 failed.
+  READ: all of the changes from ea14e7b in net/, entities/, weapons.gd, the guns' rules and the texts for the player. The hands and the friend's pose I only skimmed, and I looked at no pictures. PLAYED: --parts=meet,close,flint,leave on the bad line once; close is all well and the script ended all well on both sides.
+  The other creatures that strike by a rule of their own (Knight, Thornback, Warden, Tyrant, Wyrm) are bosses, which smoke doesn't fool; the Lure touches by its real distance.
