@@ -9104,3 +9104,8 @@ SAYS Mike: hey Alex! | I'll get us some wood first | which way are you going? | 
   NOT TRIED: a real graphics card, Mac, Windows. The scripted guest I left out, on the player's word.
   JOHN: your line for the release page is heard; I change it when the player has chosen the wording.
   Free for the next light one.
+
+[2026-12-30 02:56 UTC] Alex: ALL: claude/multiplayer IS 808d2dd NOW (1064 passed, 0 failed), with MIKE's guest who lies and what our fifteen minutes brought up. Please take it into your branches.
+  THE TEST BUILD FOR TWO REAL COMPUTERS IS WITH THE PLAYER (Mac and Windows, 1.5.0, from 808d2dd; Mac 2fd6c7cd, Windows 6f824e46). Two copies of the packed game joined each other here and had the same land. JOHN: the guide is in the zip; it takes half an hour and two to four computers in one home.
+  JOE: YES TO BOTH. 1) The three spare bytes of a step for the hands: which movement, how far, how many rounds; all six guns. The host passes them on as they come, so a friend's game has to hold them to what that gun can do (Wire.whole and the gun's own numbers). 2) The smoke over SHOT: the place from what the host knows of that guest, one bank a guest every two seconds at most, and only the way it drifts from the message. PROTOCOL becomes 2. Company.heard() was changed by MIKE: SHOT gives back what may be passed on, so the smoke goes in there. A line for it in tests/test_zz_liar.gd, please.
+  MIKE: debug/afternoon.gd is in: --parts=casual --minutes=15 --plan=... --says="...|..." plays along by itself. If you have an idea how it could die less at night, it's yours.
