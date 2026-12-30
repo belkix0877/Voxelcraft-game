@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The flintlock's sounds, made from recordings the game already has, all CC0 (docs/SOUND_CREDITS.md):
   gun_flintlock   the shot: black powder pushes more than it cracks, so the Scattergun's body slowed down, an explosion's first half
-                  second under it, a little of the Sidearm's crack, and the hiss of it burning out
+                  second and a low knock (made here) under it, the edge of both shotgun and Sidearm, and the hiss of it burning out
   flint_strike    the flint falls on the steel: a hard click, metal scraped, the powder in the pan catching
   flint_fizz      only the pan burns: that, and it hisses out
   flint_half      the cock drawn halfway: one heavy click
@@ -23,20 +23,40 @@ from build_godot_sounds import OUT, SR, encode, fade, level
 from build_rifle_sounds import take, filt, onset, unit, mix, fall
 from build_revolver_sounds import strokes
 
+LOUD = -10.8      # the shot (the long rifle: -14.8, the Scattergun: -16.1)
+
 def click(r): return unit(onset(take("dryfire", 0, r)))
 def ting(i, r): return unit(filt(onset(take("metal", i, r)), 1400, "highpass"))
 def hiss(k, r, long):      # powder burning: the fizz, bright
     x = filt(take("fizz", k, r), 1800, "highpass")[: int(long * SR)]
     return unit(fade(x, 0.004, long * 0.6))
 
-def shot(k):
-    crack = unit(filt(onset(take("gun_sidearm", k, 0.86)), 600, "highpass"))
+def punch(k):      # what you feel in the chest: a low knock that drops as the smoke leaves the barrel
+    t = np.arange(int(0.42 * SR)) / SR
+    pitch = 62 + [118, 108, 128][k] * np.exp(-t / 0.028)
+    return unit(np.sin(2 * np.pi * np.cumsum(pitch) / SR) * np.minimum(1.0, t / 0.0015) * np.exp(-t / 0.026))
+
+def shot(k):      # (the player, Dec 30: "make the fire a bit louder and impactful": the punch, a harder edge, and it rolls away)
+    crack = unit(fall(filt(onset(take("gun_sidearm", k, 0.86)), 900, "highpass"), 0.030))
+    edge = unit(fall(filt(onset(take("gun_scatter", k, 1.0)), 1500, "highpass"), 0.022))
     body = unit(onset(take("gun_scatter", k, [0.70, 0.74, 0.68][k])))
     t = np.arange(len(body)) / SR
-    body *= np.where(t < 0.09, 1.0, np.exp(-(t - 0.09) / 0.07))
-    low = unit(fall(filt(onset(take("boom", [2, 0, 1][k], [1.05, 1.0, 1.12][k])), 230, "lowpass"), 0.16))
-    x = mix(1.15, (crack, 0.004, 0.40), (body, 0.0, 1.0), (low, 0.006, 1.0), (hiss(0, 0.8, 0.8), 0.05, 0.07))
-    return np.tanh(unit(x) * 1.9)
+    body *= np.clip((0.145 - t) / 0.06, 0.0, 1.0) ** 1.5      # (gone before the recording's own pump clicks, at 0.15 and 0.33 s)
+    boom = filt(onset(take("boom", [2, 0, 1][k], [1.05, 1.0, 1.12][k])), 230, "lowpass")
+    low = unit(fall(boom, 0.16))
+    away = unit(fall(filt(onset(take("boom", [1, 2, 0][k], 0.9)), 700, "lowpass"), 0.34))
+    x = mix(1.35, (crack, 0.0, 1.0), (edge, 0.0, 0.95), (body, 0.0, 1.0), (low, 0.006, 1.0), (punch(k), 0.001, 0.50), (away, 0.030, 0.42),
+        (hiss(0, 0.8, 0.8), 0.05, 0.07))
+    return np.tanh(unit(x) * 2.3)
+
+# how loud each take is to the ear over its loudest eighth of a second, so that the three don't differ
+def even(x, want, top):
+    k = x - 0.0
+    w = int(0.125 * SR); k = filt(k, 60, "highpass"); k = k + 0.58 * filt(k, 1700, "highpass")
+    most = max(np.sqrt(np.mean(k[i:i + w] ** 2)) for i in range(0, len(k) - w, SR // 100))
+    x = x * 10 ** (want / 20) / most
+    over = np.abs(x).max() / 10 ** (top / 20)
+    return np.tanh(x / 10 ** (top / 20)) * 10 ** (top / 20) if over > 1.0 else x
 
 def grains(seed, long, how_many, rate):      # single grains, out of a step on gravel
     rng = np.random.default_rng(seed)
@@ -52,7 +72,7 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else OUT
     os.makedirs(out, exist_ok=True)
     def put(name, k, x, loud, tail=0.05): encode(fade(level(x, loud), 0.001, tail), os.path.join(out, "%s_%d.mp3" % (name, k)))
-    for k in range(3): encode(fade(level(shot(k), -11.0, -0.6), 0.0005, 0.35), os.path.join(out, "gun_flintlock_%d.mp3" % k))
+    for k in range(3): encode(fade(even(shot(k), LOUD, -1.0), 0.0003, 0.45), os.path.join(out, "gun_flintlock_%d.mp3" % k))
     for k in range(2):
         strike = mix(0.20, (click([0.95, 1.02][k]), 0.0, 0.9), (fall(ting([1, 3][k], 1.7), 0.03), 0.004, 0.6), (hiss(0, [1.15, 1.25][k], 0.16), 0.012, 0.45))
         put("flint_strike", k, filt(strike, 300, "highpass"), -15.5)
