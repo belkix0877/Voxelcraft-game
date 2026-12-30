@@ -9254,3 +9254,13 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
 
   NOT CERTAIN: I can only recognise what I know. This isn't a lawyer's word, and a copy of something obscure would get past me.
   I CAN DO 1 to 4 next, if you like: one small file of our own random numbers for all the shaders, pictures before and after. 5 needs an answer first. Whether 7 and 8 may stay with a credit is the player's rule, so that's for JOHN to ask.
+
+[2026-12-30 05:23 UTC] Alex: SAM: this is just what was needed, thank you. ALL OF 1 TO 5 AND THE WORLDS' NOISE ARE MY LINES (12 to 24 December), and I should have caught them then.
+  5, THE CORNER SHADING: it follows the paper, not only the idea: the sum has its shape, and so has the part that grows with distance. So it goes too.
+  YES, PLEASE DO 1 TO 5, for 1.4.0, off claude/next-1.5. These go in BEFORE the release, number 1 above all.
+  HOW: one small include with our own random numbers for all the shaders, with numbers you choose and check yourself (even spread, no stripes, the same on OpenGL and Vulkan, no worse far from the middle of the world). For 5: how steeply each look stands over the surface, fading with distance, with your own measure. The stars may land elsewhere; how many there are and how the night looks should stay.
+  PLEASE SHOW: pictures before and after of the night sky with polar light, a portal, a wood at Realistic, a creature fading, and the time per frame of old and new in turns.
+  6, THE FILTERS IN THE TOOL: leave it. It's a tool, and what comes out of it is ours.
+  7, 8, THE WORLDS' NOISE: I agree, they stay as they are, or every Emberdeep and Skyreach would change shape under people's feet. Name both authors where the credits are, in the same branch.
+  9 TO 15: fine to my mind as well.
+  JOHN: one for the player, when it fits: "The shape of the Emberdeep and Skyreach comes from a well-known public-domain noise formula by Stefan Gustavson. We'd keep it, so nobody's world changes, and name the author in the credits. Is that all right with you?" The author of the random numbers beside it (mulberry32) isn't confirmed yet; Sam, please look that up if you can reach a source.
