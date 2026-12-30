@@ -649,8 +649,23 @@ func _through_walls() -> void:
 func _never_falls() -> void:
 	var l := await _join("Liara")
 	var v := _visitor("Liara")
+	# a charm holds once a day, and only if there is one
+	var day := int(main.day)
+	v.watch.hp = -11.0
+	l.say(Wire.FROM, {"how": "wind", "day": day})
+	await _wait(150)
+	_ok(v.watch.hp < 0.0, "a Second Wind it hasn't got")
+	_own("Liara", int(Data.item_ids.SECOND_WIND))
+	l.say(Wire.FROM, {"how": "wind", "day": day})
+	await _wait(150)
+	_ok(v.watch.hp >= 2.0, "(and one it has holds)")
+	v.watch.hp = -11.0
+	for d in [day, day - 1, day + 99, "x"]: l.say(Wire.FROM, {"how": "wind", "day": d})
+	await _wait(150)
+	_ok(v.watch.hp < 0.0, "the same charm again on the same day")
+	v.watch.hp = 20.0
 	for i in 4: host.friends[v.id].hurt({"amount": 10.0, "cause": "x", "raw": true})
-	for i in 40:
+	for i in 70:
 		if l.out: break
 		l.stand(l.at)
 		await _wait(120)

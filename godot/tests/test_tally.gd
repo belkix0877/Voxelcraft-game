@@ -140,6 +140,23 @@ func test_guns_and_packs() -> String:
 	r = t.bag([{"id": _id("SATCHEL"), "count": 1, "bag": [Items.mk_stack(_id("DIAMOND"), 9)]}], 0)
 	return "" if r.n == {_id("DIAMOND"): 5} else "%s" % r
 
+## the bag is told while a round is on its way: it isn't paid for twice, and the last one counts too (found by Mike)
+func test_a_round_in_the_air() -> String:
+	var gun := _id("SIDEARM")
+	var r := _id("ROUNDS")
+	for left: int in [20, 0]:
+		var t := Tally.new()
+		var w := Watch.new(t, null)
+		t.gain(Tally.heap([{"id": gun, "count": 1, "mag": 1}, Items.mk_stack(r, 20) if left > 0 else null]))
+		var after := [{"id": gun, "count": 1, "mag": 0}, Items.mk_stack(r, 20) if left > 0 else null]
+		if not _nothing(t.bag(after, 0)): return "a round less isn't believed"
+		if w.blow(5.0, false, false) < 4.9: return "the shot does nothing, with %d left" % left
+		if not _nothing(t.bag(after, 0)): return "an honest round is taken, with %d left" % left
+		if w.blow(5.0, false, false) > 0.0 and left == 0: return "one round lands twice"
+		t.air = {r: [3, Time.get_ticks_msec() - Tally.FLIES - 1]}
+		if left == 0 and w.blow(5.0, false, false) > 0.0: return "a round flies for ever"
+	return ""
+
 func test_taken_out() -> String:
 	var d := _id("DIAMOND")
 	var slots := [Items.mk_stack(d, 3), null, {"id": _id("SATCHEL"), "count": 1, "bag": [Items.mk_stack(d, 9)]}, {"id": _id("STONE_PICKAXE"), "count": 1, "dur": 90}]

@@ -290,7 +290,9 @@ func _start_world(info: Dictionary) -> void:
 		progression = Progression.new()
 		add_child(progression)
 		progression.setup(self)
-	else: _only_visit()
+	else:
+		_only_visit()
+		survival.spare_hook = func(cause: String) -> bool: return EchoManager.wind_holds(self, cause)
 	nav = Navigation.new()
 	add_child(nav)
 	nav.setup(self)
@@ -604,6 +606,7 @@ func _player_data() -> Dictionary:
 		# saved while dead: come back respawned (the death screen's buttons do the same)
 		pos = survival.spawn_point
 		vit.health = Survival.MAX_HEALTH; vit.hunger = Survival.MAX_HUNGER; vit.air = Survival.MAX_AIR
+	if Game.visiting(): vit.wind = int(Game.world_info.get("second_wind_day", -1))      # (their own, not the host's)
 	return {"version": 1, "pos": WorldSave.v3(pos), "yaw": player.yaw, "pitch": player.pitch, "flying": player.flying,
 		"selected": interaction.selected, "inventory": inventory.to_dict(), "vitals": vit}
 
@@ -615,6 +618,7 @@ func _load_player(d: Dictionary) -> void:
 	inventory.load_dict(d.get("inventory", {}))
 	survival.spawn_point = player.position
 	survival.load_dict(d.get("vitals", {}))
+	if Game.visiting(): Game.world_info["second_wind_day"] = Wire.whole(Wire.dict(d.get("vitals")).get("wind"), -1, 1 << 30, -1)
 	interaction.selected = clampi(int(d.get("selected", 0)), 0, 8)
 
 func _save_world_info() -> void:

@@ -535,6 +535,13 @@ func _came_by(v: Visitor, d: Dictionary) -> void:
 			v.catches -= 1.0
 			if not _by_water(Wire.vec(d.get("at")), v.at): return
 			v.tally.gain(Tally.one(id))
+		"wind":                                       # a Second Wind held: once a day, if they carry one
+			var day := Wire.whole(d.get("day"), 0, 1 << 30)
+			var kept: Dictionary = Wire.dict(book.get(v.key))
+			if absi(day - int(main.day)) > 1 or day <= int(kept.get("wind", -1)) or not v.tally.has(int(Data.item_ids.SECOND_WIND)): return
+			if not book.has(v.key): book[v.key] = {"name": v.called}
+			book[v.key].wind = day
+			v.watch.held()
 		"gift":
 			var m := herd.by_number(Wire.whole(d.get("n"), 0, 1 << 40))
 			if not m is Villager or m.village == "" or m.body.pos.distance_to(v.at) > REACH: return

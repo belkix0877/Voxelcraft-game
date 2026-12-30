@@ -173,12 +173,15 @@ func on_death(cause: String, slots: Array, armor: Array) -> bool:
 	return true
 
 ## Second Wind: once a day a killing blow leaves you at one heart
-func spare(cause: String) -> bool:
+func spare(cause: String) -> bool: return wind_holds(main, cause)
+
+static func wind_holds(main: Node, cause: String) -> bool:
 	if cause == VOID or main.inventory.count(int(Data.item_ids.get("SECOND_WIND", 203))) <= 0:
 		return false
 	if int(Game.world_info.get("second_wind_day", -1)) == int(main.day):
 		return false
 	Game.world_info["second_wind_day"] = int(main.day)
+	Events.emit_event("came_by", {"how": "wind", "day": int(main.day)})
 	Events.emit_event("toast", {"text": "Your Second Wind holds. It will be ready again tomorrow."})
 	Events.emit_event("sfx", {"name": "chime"})
 	return true

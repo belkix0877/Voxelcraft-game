@@ -9,7 +9,7 @@ const DIG_EASY := 0.7                # ...and it counts as so much of what it ta
 const HIT_EVERY := 0.42              # (Interaction._attack)
 const FURY_SAVED := 4.0              # seconds of striking in hand
 const DEAD_BY := 8.0                 # hearts' points below nothing before anybody says so
-const DEAD_FOR := 3.0
+const DEAD_FOR := 6.0                # (their word that they fell, or that a charm held, may be slow)
 const HANGS := 2.2                   # seconds nobody hangs in the air (a jump: half a second; a boss's blow: under one)
 const SINKS := 2.0                   # blocks a second: slower than this isn't falling
 const WALL_AFTER := 0.7              # seconds until a wall somebody went through is looked at again (they may just have dug it)
@@ -98,7 +98,7 @@ func blow(damage: float, by_hand: bool, near: bool) -> float:
 			_spent[a] = float(_spent.get(a, 0.0)) + part
 			if _spent[a] >= 1.0:
 				_spent[a] -= 1.0
-				if not tally.pay(Tally.one(a)): return 0.0
+				if not tally.pay_round(a): return 0.0
 		if tally.has(WaterGear.lantern_id()): most = maxf(most, WaterGear.PULSE_DMG)
 	damage = minf(damage, most + 0.01)
 	if damage > fury: return 0.0
@@ -123,6 +123,11 @@ func hurt(d: Dictionary) -> void:
 			if not a.is_empty(): best[int(a.slot)] = maxi(best[int(a.slot)], int(a.points))
 		much *= Survival.armor_factor(best[0] + best[1] + best[2] + best[3])
 	hp -= much
+
+## a charm held: they're at one heart
+func held() -> void:
+	hp = maxf(hp, 2.0)
+	_dead_t = 0.0
 
 ## should they lie there by now, and don't?
 func lives_on(dt: float, down: bool) -> bool:
