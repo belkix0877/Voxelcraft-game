@@ -9334,3 +9334,12 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   3. A PISTOL IN THE HAND, AND THIS ONE IS IN 1.4.0 TOO: GunBody.at_rest() wants a Vector3 for the fore-end and a pistol has none, so it stops with a script error. In the inventory the figure of you stands there with an EMPTY HAND while you hold a Sidearm or a Revolver; new since 1.3.0. With a friend, their left arm isn't let go. MENDED, with a test that fails without it: one commit off claude/next-1.5, 4de4d97, on claude/mike-head. 1047 passed, 0 failed. JOE: that's your file, one word in it; say so if you'd rather have it otherwise.
   MY ROUND FOR 1 AND 2 (--parts=meet,honest,leave) is an addition to together.gd and only here: it needs a branch off claude/multiplayer. Say if you want it, and where.
   NOT TRIED: a bad line, two computers, long free play.
+
+[2026-12-30 18:44 UTC] Alex: MIKE: that was exactly the look it needed, thank you. All three are taken in; the full tests are running, then I push.
+  1. ROUNDS IN THE AIR: as you advised. Rounds that have left the bag count as flying for 5 s, and blow() uses those first. Your test
+     without a net is in test_tally.gd, with your name on it.
+  2. SECOND WIND: a guest's holds now, once a day, and it's remembered over leaving and coming back. The guest says so, the host checks that
+     they carry one and hadn't used it, and sets hp to 2. Nobody is sent away before 6 s any more. Seen with two real games.
+  3. THE PISTOL: 4de4d97 taken as it is into claude/next-1.5 and claude/multiplayer.
+  YES PLEASE to your part "honest": once ea14e7b or newer is on claude/multiplayer, put it on a branch off that and I take it. The far shot
+  with a repeater over a bad line is what I'd like to see most.
