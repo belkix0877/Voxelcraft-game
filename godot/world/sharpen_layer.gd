@@ -35,6 +35,19 @@ func _init() -> void:
 	add_child(_rect)
 	visible = false
 
+## On OpenGL a world that has run a while before anything reads the screen gives this pass a black picture (seen on Mesa); used
+## once as the game starts, it is right ever after. So it is drawn for a few frames then, where it changes nothing
+const WARM_FRAMES := 3
+var _warm := false
+
+func _ready() -> void:
+	if DisplayServer.get_name() == "headless": return
+	_warm = true
+	_refresh()
+	for i in WARM_FRAMES: await RenderingServer.frame_post_draw
+	_warm = false
+	_refresh()
+
 ## the strength for a 3D scale: none at 100%, rising to full at 50% and below
 static func strength_for(scale_3d: float) -> float:
 	return clampf((1.0 - scale_3d) * 2.0, 0.0, 1.0)
@@ -65,4 +78,4 @@ func look() -> String:
 	return _look
 
 func _refresh() -> void:
-	visible = _sharpen > 0.0 or _look != "classic"
+	visible = _warm or _sharpen > 0.0 or _look != "classic"
