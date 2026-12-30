@@ -80,7 +80,7 @@ func test_a_guest_who_lies() -> String:
 	main.add_child(host)
 	main.company = host
 	if host.open(main, "Hanna", port) != OK: return "the world didn't open"
-	var parts := ["_the_door", "_sizes", "_blows", "_away", "_sleep", "_blocks", "_things", "_prints_flood", "_drops", "_up_again", "_noise", "_the_book", "_a_bed", "_a_journey", "_from_nothing", "_a_bag_of_lies", "_a_chest", "_twice", "_strong", "_through_walls", "_never_falls"]
+	var parts := ["_the_door", "_sizes", "_blows", "_away", "_sleep", "_blocks", "_things", "_prints_flood", "_drops", "_up_again", "_noise", "_the_book", "_a_bed", "_a_journey", "_from_nothing", "_a_bag_of_lies", "_a_chest", "_twice", "_strong", "_through_walls", "_never_falls", "_honest"]
 	var third := OS.get_environment("LIAR_THIRD")        # (three at once is quicker)
 	if third != "": parts = parts.filter(func(q: String) -> bool: return parts.find(q) * 3 / parts.size() == int(third))
 	for part: String in parts + ["_says_so"]:
@@ -665,3 +665,58 @@ func _says_so() -> void:
 		var k := n.left(28)
 		if not seen.has(k) and seen.size() < 24: print("      " + n)
 		seen[k] = true
+
+## and what's so is counted: a fish, a trade, a gift, a field that grows
+func _honest() -> void:
+	var l := await _join("Liara")
+	var v := _visitor("Liara")
+	var w: VoxelWorld = main.world
+	var t := v.tally
+	var had := func(id: int) -> int: return int(t.sum.get(id, 0))
+	main.mobs.clear()
+	var m = main.mobs._spawn_saved("villager", l.at + Vector3(1.5, 0, 0))
+	if not m is Villager:
+		_ok(false, "(no villager came)")
+		return
+	m.set_profession("farmer")
+	m.village = "Testford"
+	m.trades = StructureLoot.villager_trades("farmer", "Testford", 0, 0)
+	await _wait(300)
+	var offer: Array = m.trades[0]
+	var cost: int = offer[0][0] if offer[0] is Array else offer[0]
+	_own("Liara", cost, int(offer[1]))
+	var before: int = had.call(int(offer[2]))
+	l.say(Wire.FROM, {"how": "trade", "n": m.net, "offer": offer, "paid": {cost: int(offer[1])}})
+	await _wait(200)
+	_ok(had.call(int(offer[2])) == before + int(offer[3]) and had.call(cost) == 0, "(a trade counts: %s)" % str(offer))
+	l.say(Wire.FROM, {"how": "trade", "n": m.net, "offer": offer, "paid": {cost: int(offer[1])}})
+	await _wait(200)
+	_ok(had.call(int(offer[2])) == before + int(offer[3]), "the same goods paid with twice")
+	var g: Array = Care.GIFTS.get(m.prof, Care.GIFTS.farmer)
+	before = had.call(int(g[0]))
+	for i in 3: l.say(Wire.FROM, {"how": "gift", "n": m.net})
+	await _wait(200)
+	_ok(had.call(int(g[0])) == before + int(g[1]), "a gift three times over (and once is right)")
+	main.mobs.clear()
+	var p := Vector3i(l.at.floor()) + Vector3i(2, 4, 0)
+	var fish := int(Data.item_ids[Fish.KINDS.values()[0].item])
+	_own("Liara", Angling.rod_id())
+	w.set_block(p.x, p.y - 1, p.z, Blocks.STONE)
+	w.set_block(p.x, p.y, p.z, Blocks.WATER)
+	v.catches = 3.0
+	for i in 9: l.say(Wire.FROM, {"how": "fish", "id": fish})
+	await _wait(200)
+	_ok(had.call(fish) >= 1 and had.call(fish) <= 3, "nine fish in a moment: %d (and a few are fine)" % had.call(fish))
+	w.set_block(p.x, p.y - 1, p.z, Blocks.FARMLAND)
+	w.set_block(p.x, p.y, p.z, Blocks.WHEAT, 0)
+	var meal := int(Data.item_ids.BONE_MEAL)
+	_own("Liara", meal, 2)
+	host.friends[v.id].now.held = meal
+	v.step.held = meal
+	l.say(Wire.USE, {"what": "meal", "at": p})
+	await _wait(300)
+	_ok(w.get_meta_at(p.x, p.y, p.z) > 0 or had.call(meal) == 2, "(bone meal is used up only if it grew)")
+	_ok(l.count(Wire.USED) >= 1, "(and they're told)")
+	w.set_block(p.x, p.y, p.z, Blocks.AIR); w.set_block(p.x, p.y - 1, p.z, Blocks.AIR)
+	l.leave()
+	await _wait(300)
