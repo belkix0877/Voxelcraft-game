@@ -12,6 +12,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The night goes by when everybody is in bed.** What you carry in a friend's world stays there for the next visit.
   - **The Emberdeep and the Skyreach, together.** A portal takes all of you, once everybody stands near it. Both bosses can be fought
     side by side, and who falls over there gets up where you all came in.
+  - **Cheats don't get far.** The host's game counts what each guest can own and what a body can do. Things out of nothing are taken
+    back, blows harder than your best weapon don't count, and nobody walks through walls or flies. Creative worlds aren't counted.
 
 - **1.4.0** (not out yet; its test builds were called 1.4.0 and 1.5.0):
   - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and
