@@ -48,6 +48,10 @@ func _ready() -> void:
 	_warm = false
 	_refresh()
 
+## how much of the grain comes back at full strength: by itself, and with the Sharpen setting on
+const GRAIN := 0.5
+const GRAIN_MORE := 1.6
+
 ## the strength for a 3D scale: none at 100%, rising to full at 50% and below
 static func strength_for(scale_3d: float) -> float:
 	return clampf((1.0 - scale_3d) * 2.0, 0.0, 1.0)
@@ -55,10 +59,12 @@ static func strength_for(scale_3d: float) -> float:
 ## on: the player's setting; scale_3d: the viewport's current 3D scale; mend: it's drawn coarser than their screen setting
 ## alone would have it (render scale, dynamic resolution), and the edges are smoothed as well
 func update(on: bool, scale_3d: float, mend := false) -> void:
-	_coarse = 1.0 / scale_3d if mend and scale_3d < 0.999 else 0.0
-	_sharpen = strength_for(scale_3d) if on or _coarse > 0.0 else 0.0
-	_mat.set_shader_parameter("strength", _sharpen)
-	_mat.set_shader_parameter("coarse", _coarse)
+	mend = mend and scale_3d < 0.999
+	_coarse = 1.0 / scale_3d if mend else 0.0
+	_sharpen = strength_for(scale_3d) if on or mend else 0.0
+	_mat.set_shader_parameter("coarse", 1.0 / scale_3d if _sharpen > 0.0 else 0.0)
+	_mat.set_shader_parameter("mends", 1.0 if mend else 0.0)
+	_mat.set_shader_parameter("strength", _sharpen * (GRAIN_MORE if on else GRAIN))
 	_refresh()
 
 func coarse() -> float:
