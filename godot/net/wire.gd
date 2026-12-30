@@ -35,6 +35,10 @@ static func vec(v, most := FAR) -> Vector3:
 static func text(v, most: int) -> String:
 	return String(v).left(most) if v is String or v is StringName else ""
 
+## plainly yes, plainly no: a word or a list where a yes belongs is neither (and to compare it with one is an error)
+static func yes(v) -> bool: return v is bool and v
+static func no(v) -> bool: return v is bool and not v
+
 static func dict(v) -> Dictionary:
 	return v if v is Dictionary else {}
 

@@ -7,6 +7,8 @@ extends RefCounted
 const SEEN := 64.0
 const REACH := 4.0
 const PLACES := 0.2                  # seconds between two words about where moving things are
+const TOO_FAR := 16.0                # who goes this far from the chest they have open has let go of it
+const MOST_THROWN := 120             # so much of what lies about may be one guest's: then their oldest goes, never somebody else's
 const MOST_STACK := 6000             # bytes of one stack, with what's in it
 
 # ── the host's side ──
@@ -32,6 +34,8 @@ func step(dt: float) -> void:
 	_t -= dt
 	if _t > 0.0: return
 	_t = PLACES
+	for p: Vector3i in lent.keys():
+		if Vector3(p).distance_to(host.visitors[lent[p][0]].at) > TOO_FAR: _let_go(p)
 	var drops: DropManager = host.main.drops
 	for v: Host.Visitor in host.visitors.values():
 		if v.step == null: continue                  # (not before their world is open)
@@ -73,7 +77,11 @@ func put(v: Host.Visitor, d: Dictionary) -> void:
 	if s == null: return
 	var at := Wire.vec(d.get("at"))
 	if at.distance_to(v.at) > Host.REACH + 2.0: at = v.at + Vector3(0, 1, 0)
-	host.main.drops.spawn(s, at, Wire.vec(d.get("vel"), 12.0), Wire.number(d.get("wait"), 0.0, 2.0, 0.4))
+	var drops: DropManager = host.main.drops
+	var theirs := range(drops.drops.size()).filter(func(i: int) -> bool: return drops.drops[i].get("by", 0) == v.id)
+	if theirs.size() >= MOST_THROWN: drops._remove(theirs[0])
+	drops.spawn(s, at, Wire.vec(d.get("vel"), 12.0), Wire.number(d.get("wait"), 0.0, 2.0, 0.4))
+	drops.drops[-1].by = v.id
 	_t = 0.0
 
 ## they stand by something and have room for so many
@@ -126,11 +134,13 @@ func give_back(v: Host.Visitor, d: Dictionary) -> void:
 		var f: Dictionary = be.furnaces[p]
 		for k in ["input", "fuel", "output"]: f[k] = stack_of(data.get(k))
 		for k in ["burn", "burn_max", "cook"]: f[k] = Wire.number(data.get(k), 0.0, 100000.0)
-	if d.get("done") == true: _back(p)
+	if Wire.yes(d.get("done")): _back(p)
 
 ## the block a guest looked into is gone
 func broken(p: Vector3i) -> void:
-	if not lent.has(p): return
+	if lent.has(p): _let_go(p)
+
+func _let_go(p: Vector3i) -> void:
 	host.link.send(lent[p][0], Wire.LENT, Wire.pack({"at": p, "gone": true}))
 	_back(p)
 
@@ -208,7 +218,7 @@ func open(p: Vector3i) -> void:
 func lent_us(d: Dictionary) -> void:
 	var p = d.get("at")
 	if not p is Vector3i: return
-	if d.get("gone") == true:
+	if Wire.yes(d.get("gone")):
 		if not mine.is_empty() and mine.at == p:
 			mine = {}
 			guest.main.ui.close_container()

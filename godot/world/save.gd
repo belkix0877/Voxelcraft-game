@@ -251,6 +251,7 @@ static func v3(v: Vector3) -> Array:
 	return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)]
 
 static func to_v3(a, def := Vector3.ZERO) -> Vector3:
-	if a is Array and a.size() == 3:
-		return Vector3(float(a[0]), float(a[1]), float(a[2]))
+	if a is Array and a.size() == 3 and a.all(func(n) -> bool: return n is float or n is int):
+		var v := Vector3(float(a[0]), float(a[1]), float(a[2]))
+		if v.is_finite(): return v
 	return def

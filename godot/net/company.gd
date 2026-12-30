@@ -115,17 +115,23 @@ func _on_sfx(d: Dictionary) -> void:
 func _on_arrow(d: Dictionary) -> void:
 	if not _quiet: pass_on(Wire.SHOT, d)
 
-func heard(kind: int, d: Dictionary, near := Vector3.INF) -> void:
+## what was heard or shot, and how it's passed on: {} if it can't have been (a guest makes its noises where it stands)
+func heard(kind: int, d: Dictionary, near := Vector3.INF) -> Dictionary:
+	var out := {}
 	_quiet = true
 	if kind == Wire.HEAR:
-		var out := {"name": Wire.text(d.get("name"), 32), "pos": Wire.vec(d.get("pos")), "vol": Wire.number(d.get("vol"), 0.0, 1.5, 1.0), "pitch": Wire.number(d.get("pitch"), 0.3, 3.0, 1.0)}
+		out = {"name": Wire.text(d.get("name"), 32), "pos": Wire.vec(d.get("pos")), "vol": Wire.number(d.get("vol"), 0.0, 1.5, 1.0), "pitch": Wire.number(d.get("pitch"), 0.3, 3.0, 1.0)}
 		for k in ["mat", "foot"]: if d.get(k) is String: out[k] = String(d[k]).left(16)
 		for k in ["tell", "open"]: if d.get(k) is bool: out[k] = d[k]
 		if d.has("far"): out.far = Wire.number(d.far, 0.0, 1.0)
 		if near == Vector3.INF or near.distance_to(out.pos) < 24.0: Events.emit_event("sfx", out)
-	elif main.mobs != null and main.mobs.arrows.size() < 200:
-		main.mobs.launch_arrow(Wire.vec(d.get("at")), Wire.vec(d.get("vel"), 80.0), "seen", 0.0)
+		else: out = {}
+	else:
+		out = {"at": Wire.vec(d.get("at")), "vel": Wire.vec(d.get("vel"), 80.0)}
+		if near != Vector3.INF and near.distance_to(out.at) > Host.REACH: out = {}
+		elif main.mobs != null and main.mobs.arrows.size() < 200: main.mobs.launch_arrow(out.at, out.vel, "seen", 0.0)
 	_quiet = false
+	return out
 
 # ── the others ──
 func _new_friend(id: int, their_name: String) -> Friend:

@@ -676,11 +676,10 @@ func _on_sleep(d: Dictionary) -> void:
 		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
 	survival.bed_spawn = true
-	if Game.daylight > 0.5 and time_of_day > 0.2 and time_of_day < 0.85:      # (in a polar summer it never gets dark)
+	if _broad_day():
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's too light to sleep yet."})
 		return
-	var wakes := _wakes_at()
-	if time_of_day >= wakes and time_of_day < 0.5 and seasons.sunrise() < 0.5:      # (in a polar night there's no morning)
+	if _morning_already():
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's morning already, too late to sleep."})
 		return
 	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
@@ -690,6 +689,10 @@ func _on_sleep(d: Dictionary) -> void:
 		company.to_bed()                 # (the night goes by when everybody lies in one)
 		return
 	night_passes(night_ahead())
+
+func _broad_day() -> bool: return Game.daylight > 0.5 and time_of_day > 0.2 and time_of_day < 0.85      # (in a polar summer it never gets dark)
+func _morning_already() -> bool: return time_of_day >= _wakes_at() and time_of_day < 0.5 and seasons.sunrise() < 0.5      # (in a polar night there's no morning)
+func too_light_to_sleep() -> bool: return _broad_day() or _morning_already()
 
 ## the morning you'd wake up on, were you to sleep now
 func night_ahead() -> Dictionary:
