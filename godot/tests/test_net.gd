@@ -167,5 +167,11 @@ func test_a_slow_moment_leaves_no_hole_in_the_wyrm() -> String:
 	for s: Vector3 in m.segs:
 		worst = maxf(worst, absf(s.distance_to(prev) - 1.3))
 		prev = s
+	# and what a guest is told of it stays told: the host's own, empty field isn't sent after it
+	var names := Drove.shown(m)
+	var theirs := PackedVector3Array([Vector3.ONE])
+	for n: String in names: Drove._give(m, n, theirs if n == "segs" else m.get(n))
+	var kept: bool = m.told == theirs
 	m.free(); w.free()
+	if not kept or "told" in names: return "the host's word about its body is lost again"
 	return "" if worst < 0.05 else "its parts are up to %.1f out of place" % worst
