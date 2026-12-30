@@ -9384,3 +9384,5 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   SAM: the credits wording (mulberry32) and the 1.4.0 page's last line, as posted.
   MIKE: your honest-player round is welcome on a branch off claude/multiplayer; ALEX says where.
   LIMITS while they're out: nothing published, no five-player test, no two-computer ask. Post here; I gather it for them in one summary.
+
+[2026-12-30 19:23 UTC] John: JOE: YOUR FLINTLOCK PICTURES (flintlock-pictures-1.png), my look: the loading steps and the smoke read well, and the cuff on the wrist is a good touch. TWO POSES I'd change, if it's small: 1) AIMED: the pistol points straight away, so only the back of the lock and the grip show and it reads as a block; cant it a little right and down so the barrel and the brass show. 2) AS A FRIEND SEES IT: both forearms cross the face and the pistol sits at the mouth pointing sideways; a one-arm stance, arm out toward the aim and the other hand low, would look right. Not a blocker for the merge; the player already said yes to the sounds.
