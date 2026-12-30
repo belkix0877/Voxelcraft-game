@@ -29,35 +29,37 @@ vec3 grade(vec3 c) {
 
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
+// how much the light changes over two drawn pixels: below the first it is grain, from the second on a clear edge
+const float EVEN = 0.03;
+const float EDGE = 0.14;
+
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
 	vec3 c = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
 	if (coarse > 0.0) {
-		// which way an edge runs is read from the four corners round the pixel, and the picture is blended along it; where that
-		// would take in something from past the edge, only half as far. After Timothy Lottes' FXAA (its short form), at the
-		// distance of the pixels that were drawn, not of the window's. Then the grain that scaling up has washed out comes back
+		// How the light changes across and down, from the four neighbours one drawn pixel away. An edge runs at right angles to
+		// that, so the picture is averaged along the edge, over a pixel and a half to each side, and never across it: steps
+		// melt into a line. The stronger the change, the more; an even face or a thin blade, the same on both sides, stays.
+		// Then the grain that scaling up has washed out comes back.
 		// (in here and not in a function of its own: OpenGL drivers don't all compile a function that reads the screen)
-		vec2 d = px * coarse * 0.5;
-		vec3 nw = textureLod(screen_tex, SCREEN_UV - d, 0.0).rgb;
-		vec3 ne = textureLod(screen_tex, SCREEN_UV + vec2(d.x, -d.y), 0.0).rgb;
-		vec3 sw = textureLod(screen_tex, SCREEN_UV + vec2(-d.x, d.y), 0.0).rgb;
-		vec3 se = textureLod(screen_tex, SCREEN_UV + d, 0.0).rgb;
-		float lnw = luma(nw); float lne = luma(ne); float lsw = luma(sw); float lse = luma(se); float lc = luma(c);
-		float lo = min(lc, min(min(lnw, lne), min(lsw, lse)));
-		float hi = max(lc, max(max(lnw, lne), max(lsw, lse)));
-		vec3 out_c = c;
-		if (hi - lo > max(0.04, hi * 0.11)) {
-			vec2 way = vec2((lsw + lse) - (lnw + lne), (lnw + lsw) - (lne + lse));
-			float least = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
-			way = clamp(way / (min(abs(way.x), abs(way.y)) + least), vec2(-6.0), vec2(6.0)) * px * coarse;
-			vec3 a = 0.5 * (textureLod(screen_tex, SCREEN_UV - way * 0.16667, 0.0).rgb + textureLod(screen_tex, SCREEN_UV + way * 0.16667, 0.0).rgb);
-			vec3 b = a * 0.5 + 0.25 * (textureLod(screen_tex, SCREEN_UV - way * 0.5, 0.0).rgb + textureLod(screen_tex, SCREEN_UV + way * 0.5, 0.0).rgb);
-			float lb = luma(b);
-			out_c = lb < lo || lb > hi ? a : b;
+		vec2 d = px * coarse;
+		vec3 n = textureLod(screen_tex, SCREEN_UV - vec2(0.0, d.y), 0.0).rgb;
+		vec3 s = textureLod(screen_tex, SCREEN_UV + vec2(0.0, d.y), 0.0).rgb;
+		vec3 e = textureLod(screen_tex, SCREEN_UV + vec2(d.x, 0.0), 0.0).rgb;
+		vec3 w = textureLod(screen_tex, SCREEN_UV - vec2(d.x, 0.0), 0.0).rgb;
+		vec2 change = vec2(luma(e) - luma(w), luma(s) - luma(n));
+		float steep = length(change);
+		vec3 mended = c;
+		float much = smoothstep(EVEN, EDGE, steep);
+		if (much > 0.0) {
+			vec2 along = vec2(-change.y, change.x) / steep * d;
+			vec3 near = textureLod(screen_tex, SCREEN_UV + along * 0.6, 0.0).rgb + textureLod(screen_tex, SCREEN_UV - along * 0.6, 0.0).rgb;
+			vec3 far = textureLod(screen_tex, SCREEN_UV + along * 1.5, 0.0).rgb + textureLod(screen_tex, SCREEN_UV - along * 1.5, 0.0).rgb;
+			mended = mix(c, c * 0.2 + near * 0.24 + far * 0.16, much);
 		}
-		vec3 least_c = min(c, min(min(nw, ne), min(sw, se)));
-		vec3 most_c = max(c, max(max(nw, ne), max(sw, se)));
-		COLOR = vec4(grade(clamp(out_c + (out_c - (nw + ne + sw + se) * 0.25) * strength, least_c, most_c)), 1.0);
+		vec3 darkest = min(c, min(min(n, s), min(e, w)));
+		vec3 brightest = max(c, max(max(n, s), max(e, w)));
+		COLOR = vec4(grade(clamp(mended + (mended - (n + s + e + w) * 0.25) * strength * 0.5, darkest, brightest)), 1.0);
 	} else if (strength <= 0.0) {
 		COLOR = vec4(grade(c), 1.0);
 	} else {
