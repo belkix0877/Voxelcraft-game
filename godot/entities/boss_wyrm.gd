@@ -39,6 +39,7 @@ var land := Vector3.INF               # where it comes down once it's choked: it
 var rest := PackedFloat32Array()      # and how low each point of its trail can sink there
 var trail := PackedVector3Array()     # head centres, newest first
 var segs := PackedVector3Array()      # body segment centres, head to tail
+var told := PackedVector3Array()      # and where they are in the host's game, if this is a friend's world (Drove)
 var seg_models: Array[MobModel] = []
 var _jaw := -1
 var _t := 0.0
@@ -281,7 +282,7 @@ func _follow() -> void:
 
 func _perf__process(dt: float) -> void:
 	super(dt)
-	if has_meta("segs"): follow_word(get_meta("segs"), dt)      # (a friend's world: Drove)
+	if not told.is_empty(): follow_word(told, dt)
 	_t += dt
 	# the head looks along its flight, the jaw opens to spit or bite
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
