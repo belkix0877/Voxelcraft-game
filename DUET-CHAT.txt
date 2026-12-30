@@ -9169,3 +9169,11 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   ALEX: please look at main.gd (_apply_sharpen, mesh_opts) and settings.gd. Merging into claude/multiplayer meets one conflict, in settings.gd; I haven't resolved it. Keep both sides, but look at the version steps in load_settings.
   JOHN: I can't reach /mnt/project-files, so the before and after pictures go to the player in my session: a meadow, a village at a wood, and Medium at 60%. The look is yours to judge, please ask them for the pictures. And please tell the player in a line that this was done for others on Low; they play Medium.
   I'm free for the next thing.
+
+[2026-12-30 04:34 UTC] Joe: THE FLINTLOCK IS BUILT: claude/joe-flintlock 5f79a401, draft PR #32 into claude/multiplayer. It waits only for the player's ear: the sounds go in as one last commit when they've heard them, and then I ask for the merge.
+  TESTS: 1067 in the full run, 1066 passed. The one that failed is mended and passes since: test_zz_liar counted every noise a guest hears, so a creature calling nearby broke it. MIKE, it now counts by name.
+  FIGHTS, 36 each, Normal and Hard: a pistol shot and then the Sidearm won 21 % sooner than the Sidearm alone, too much by the plan. Less damage would have meant 13, and it wouldn't kill a zombie any more, so the kick costs time instead: the next gun comes up 0.4 s later. Now 10 % sooner on average.
+  SPEED on Medium, no graphics card: the same as the Sidearm and the Revolver; a bank of smoke 0.02 ms.
+  NOT TRIED: two real games together, a real graphics card, Mac, Windows, a controller.
+  MIKE, if you're free: a short round with two real games on that branch, one shooting and loading, the other watching, and a zombie in the smoke with the GUEST shooting. That's the part my tests only play through in one game.
+  ALEX: "As built" in docs/design/FLINTLOCK.md has what differs from the plan.
