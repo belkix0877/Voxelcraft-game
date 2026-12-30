@@ -612,9 +612,9 @@ func _part_trip() -> void:
 	var gate := Portals.find_near(w, floori(main.dims.landing.x), floori(main.dims.landing.z), Dims.EMBER_PORTAL, 24)
 	check("our portal is here", not gate.is_empty())
 	if not gate.is_empty():
-		if guest and main.survival.dead: Events.emit_event("respawn_requested", {})
+		if main.survival.dead: Events.emit_event("respawn_requested", {})
 		main.player.spawn_at(Vector3(gate.pos) + Vector3(0.5, 0.05, 0.5))
-	check("and takes us home", await until(there.call(Dims.OVER), 60.0), main.dims.dim)
+	check("and takes us home", await until(there.call(Dims.OVER), 60.0), "%s %s" % [main.dims.dim, str(toasts.slice(-2))])
 	if not guest: main.mobs.clear()
 	await _all_ready("home")
 	check("side by side again", await until(here, 20.0), "%.1f blocks" % friend().position.distance_to(main.player.position))
@@ -697,6 +697,7 @@ func _part_reach() -> void:
 		while Time.get_ticks_msec() - t0 < 8000 and is_instance_valid(w):
 			var prev: Vector3 = w.position + Vector3(0, 0.8, 0)
 			for s: Vector3 in w.segs:
+				if s.distance_to(prev) > maxf(worst, 3.0): say("GAP at %d ms: %s to %s; head %s (body %s, before %s), %s, trail %s, word %s" % [Time.get_ticks_msec() - t0, prev, s, w.position, w.body.pos, w._prev, w.boss_state, w.trail.slice(0, 3), w._word])
 				worst = maxf(worst, s.distance_to(prev))
 				prev = s
 			await get_tree().process_frame
@@ -712,8 +713,16 @@ func _part_reach() -> void:
 		check("the void has me", await until(func() -> bool: return main.survival.dead, 10.0))
 		Events.emit_event("respawn_requested", {})
 		check("I'm back on the island", await until(func() -> bool: return Game.state == Game.State.PLAYING and main.player.position.distance_to(main.dims.landing) < 3.0, 10.0))
-		await wait(1.0)
-		check("and stay there", main.player.position.distance_to(main.dims.landing) < 6.0)
+		# up again the moment they fall, over and over: the host has to have heard each time that they were down
+		var stayed := 0
+		for i in 6:
+			await wait(0.6)
+			if main.player.position.distance_to(main.dims.landing) < 6.0 and not main.survival.dead: stayed += 1
+			if i == 5: break
+			main.player.position = Vector3(main.player.position.x, -13.0, main.player.position.z)
+			await until(func() -> bool: return main.survival.dead, 10.0)
+			Events.emit_event("respawn_requested", {})
+		check("and stay there", stayed == 6, "%d of 6 times; %s" % [stayed, main.player.position])
 	await _all_ready("the host's turn")
 	if not guest:
 		main.survival.damage(1000.0, "A test got you.", {"raw": true})

@@ -123,6 +123,7 @@ func _exit_tree() -> void:
 ## and your echo stay where they are
 const ROOM_TO_WAKE := 24.0
 func _on_got_up(d: Dictionary) -> void:
+	if not runs: return                 # (in a friend's world the host sees to it: Wire.UP)
 	for m: Mob in mobs.duplicate():
 		if m.hostile and m.barrow == "" and m.type != "echo" and m.type != "lure" and not bool(m.def.get("boss", false)) \
 				and m.body.pos.distance_to(d.pos) < ROOM_TO_WAKE:

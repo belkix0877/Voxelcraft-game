@@ -152,6 +152,7 @@ func ready_to_play() -> void:
 	main.felling.taking = _take_out
 	Events.on("container_closed", _on_closed)
 	Events.on("got_up", _on_up)
+	Events.on("player_died", _on_down)
 	Events.on("setting_changed", _on_setting)
 	hear()
 
@@ -159,6 +160,7 @@ func _exit_tree() -> void:
 	super._exit_tree()
 	Events.off("container_closed", _on_closed)
 	Events.off("got_up", _on_up)
+	Events.off("player_died", _on_down)
 	Events.off("setting_changed", _on_setting)
 
 ## the host's word for these is on its way: here they go with the picture of the tree
@@ -174,6 +176,9 @@ func write(line: String) -> void: link.send(Link.HOST, Wire.SAY, Wire.pack({"tex
 func lies_down(yes: bool) -> void: link.send(Link.HOST, Wire.BED, Wire.pack({"lies": yes}))
 
 func _on_closed(_d: Dictionary) -> void: goods.closed()
+## said at once and for certain: otherwise whoever gets up again quickly seems to leap there, and is put back where they fell
+func _on_down(_d: Dictionary) -> void:
+	if you != 0 and main.player != null: link.send(Link.HOST, Wire.MOVE, Wire.step(my_step()), true)
 func _on_up(_d: Dictionary) -> void: _up = true
 var _up := false
 

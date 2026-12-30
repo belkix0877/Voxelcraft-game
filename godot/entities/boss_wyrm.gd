@@ -69,9 +69,10 @@ func place(p: Vector3) -> void:
 	trail = PackedVector3Array()
 	segs = PackedVector3Array()
 	var head := p + Vector3(0, 0.8, 0)
+	var r := Vector2(p.x, p.z).length()
 	for k in int(N_SEGS * GAP / 0.3) + 4:
-		var a := ang - float(k) * 0.3 / RADIUS
-		trail.append(Vector3(cos(a) * RADIUS, head.y, sin(a) * RADIUS) if Vector2(p.x, p.z).length() > RADIUS * 0.5 else head - Vector3(0, 0, k * 0.3))
+		var a := ang - float(k) * 0.3 / maxf(r, 1.0)
+		trail.append(Vector3(cos(a) * r, head.y, sin(a) * r) if r > RADIUS * 0.5 else head - Vector3(0, 0, k * 0.3))
 	_follow()
 
 ## at your feet; if you're over the void as it dies, where you last stood (it is only ever fought once a world)
@@ -264,7 +265,7 @@ func follow_word(theirs: PackedVector3Array, dt: float) -> void:
 		if trail.size() > 240: trail.resize(240)
 	_follow()
 
-## segment centres at GAP spacing along the trail
+## segment centres at GAP spacing along the trail, between its points too: after a slow moment they lie far apart
 func _follow() -> void:
 	segs.resize(N_SEGS)
 	var acc := 0.0
@@ -275,10 +276,12 @@ func _follow() -> void:
 		while idx < trail.size() - 1 and acc + trail[idx + 1].distance_to(trail[idx]) < want:
 			acc += trail[idx + 1].distance_to(trail[idx])
 			idx += 1
-		segs[i - 1] = trail[mini(idx, trail.size() - 1)] if not trail.is_empty() else head
+		if trail.is_empty(): segs[i - 1] = head
+		else: segs[i - 1] = trail[idx].move_toward(trail[mini(idx + 1, trail.size() - 1)], want - acc)
 
 func _perf__process(dt: float) -> void:
 	super(dt)
+	if has_meta("segs"): follow_word(get_meta("segs"), dt)      # (a friend's world: Drove)
 	_t += dt
 	# the head looks along its flight, the jaw opens to spit or bite
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
