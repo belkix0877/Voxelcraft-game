@@ -25,8 +25,8 @@ func _run() -> String:
 	if Settings.values.preset != "low": return "after undoing the change the preset is %s, not low" % Settings.values.preset
 	# a slider's float render scale that equals the preset's value counts as the same
 	Settings.set_value("render_scale", 0.9)
-	Settings.set_value("render_scale", 0.8000001)
-	if Settings.values.preset != "low": return "render scale 0.8000001 isn't treated as low's 0.8"
+	Settings.set_value("render_scale", 0.7000001)
+	if Settings.values.preset != "low": return "render scale 0.7000001 isn't treated as low's 0.7"
 	# setting a non-preset key changes nothing
 	Settings.set_value("color_look", "warm")
 	if Settings.values.preset != "low": return "a setting outside the presets changed the preset"
