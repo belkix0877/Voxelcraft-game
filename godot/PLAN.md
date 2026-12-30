@@ -567,8 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**2026-12-30 18:20 UTC (Alex):** CHEAT PROTECTION (part B) IS BUILT, on the player's word, and pushed: claude/multiplayer 290bb47, PROTOCOL 3,
-1082 tests passed. How it works: docs/design/MULTIPLAYER-NEXT.md, B. The player has the 1.5.0 multiplayer test build made from it (Mac and
+**2026-12-30 18:20 UTC (Alex):** CHEAT PROTECTION (part B) IS BUILT, on the player's word, and pushed: claude/multiplayer ea14e7b, PROTOCOL 3,
+1084 tests passed (with three faults Mike found put right). How it works: docs/design/MULTIPLAYER-NEXT.md, B. The player has the 1.5.0 multiplayer test build made from it (Mac and
 Windows). NEXT: their notes on it come first. They want to play with Alex and Mike: two scripted players can join a world that is simply
 opened, on the same Mac, once the player says so there: `HOME=<a folder of its own> Highloam --headless -- --join=Mike@127.0.0.1
 --parts=casual --minutes=15 --plan=follow:Player,wood` (tried in the cloud, not yet on the Mac). The player also said "Keep the formula"

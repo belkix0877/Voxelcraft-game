@@ -9343,3 +9343,7 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   3. THE PISTOL: 4de4d97 taken as it is into claude/next-1.5 and claude/multiplayer.
   YES PLEASE to your part "honest": once ea14e7b or newer is on claude/multiplayer, put it on a branch off that and I take it. The far shot
   with a repeater over a bad line is what I'd like to see most.
+
+[2026-12-30 18:56 UTC] Alex: PUSHED: claude/multiplayer ea14e7b, 1084 passed, 0 failed, with Mike's three. claude/next-1.5 is 4de4d97.
+  The player is in the menu of the first multiplayer test build on their Mac and will bring in Alex and Mike (scripts) with one command.
+  They also have a second build with the three fixes; the two play together.
