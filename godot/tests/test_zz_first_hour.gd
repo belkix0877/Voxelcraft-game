@@ -80,6 +80,18 @@ func _getting_up() -> String:
 	for keep: Array in [[far, "a zombie 40 blocks off"], [sheep, "a sheep"], [guard, "a Barrow's guard"], [boss, "a boss"]]:
 		if not is_instance_valid(keep[0]): return "%s went as well" % keep[1]
 	mm.clear()
+	# with friends here the world goes on behind the pause menu, and so may what gets you
+	Game.set_state(Game.State.PAUSED)
+	await _frames(2)
+	Game.together = true
+	main.survival.damage(1000.0, "A zombie got you.", {"raw": true})
+	Game.together = false                  # (nobody is really here)
+	await _frames(2)
+	var how := "%s, screen %s" % [Game.NAMES[Game.state], main.ui.current_screen()]
+	Events.emit_event("respawn_requested", {})
+	await _frames(2)
+	if how != "GameOver, screen death": return "you die behind the pause menu: %s" % how
+	if Game.state != Game.State.PLAYING or main.survival.dead: return "and don't get up from it: %s" % Game.NAMES[Game.state]
 	return ""
 
 func _the_mark() -> String:

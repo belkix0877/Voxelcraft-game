@@ -137,7 +137,7 @@ func _on_chat(d: Dictionary) -> void:
 	elif t.begins_with(OVER): over = true
 	if talk != "":
 		_note("<%s> %s%s" % [d.who, t, "" if d.who in NAMES else _where_i_am(String(d.who))])
-		if d.who not in NAMES: _asked(String(d.who), t)
+		if d.who not in NAMES and not t.begins_with(HERE) and not t.begins_with(OVER): _asked(String(d.who), t)
 	if d.who != called and not _met.has(d.who):
 		_met[d.who] = true
 		if not with.guest and site != null: write.call_deferred(HERE + "%d %d %d" % [site.x, site.y, site.z])      # (who comes later)
@@ -163,6 +163,8 @@ func _where_i_am(who: String) -> String:
 const WISHES := [
 	[["stop", "stay", "wait here", "stand still"], "stay", 8, ["Okay, staying here", "Stopping"]],
 	[["follow", "come here", "come with", "come to", "over here", "lets go", "let's go"], "follow", 10, ["On my way", "Right behind you"]],
+	[["want one", "want this", "want it", "take this", "take it", "pick it up", "for you"], "take", 1, ["Yes please! Drop it in front of me", "Sure, throw it over here"]],
+	[["build", "house", "hut", "shelter"], "house", 4, ["Yes, let's build", "Okay, I'll help build"]],
 	[["wood", "tree", "trees", "logs", "chop"], "wood", 1, ["Okay, getting wood", "I'll cut some wood"]],
 	[["hunt", "cow", "cows", "pig", "pigs", "food", "meat"], "hunt", 1, ["Okay, off hunting", "I'll find us some food"]],
 	[["mine", "dig", "stone", "cobble", "cobblestone"], "mine", 1, ["Okay, going digging", "I'll get some stone"]],
@@ -183,12 +185,20 @@ func _asked(who: String, line: String) -> void:
 	var low := line.to_lower()
 	var others := NAMES.filter(func(n: String) -> bool: return n != called and low.contains(n.to_lower()))
 	if not others.is_empty() and not low.contains(called.to_lower()): return      # (somebody else was meant)
+	if low.contains("where"):
+		if low.contains("build") or low.contains("house"):
+			write.call_deferred("Nowhere yet. Say 'build a house' and I'll find a place" if site == null else "At %d %d %d. Say 'build' and I'll help" % [site.x, site.y, site.z])
+		elif low.contains("you"): write.call_deferred("I'm at %d %d %d" % [p.position.x, p.position.y, p.position.z])
+		return
 	var w := wish_in(line)
 	if w.is_empty(): return
 	var todo: PackedStringArray = []
 	for i in int(w[2]): todo.append(w[1] + (":" + who if w[1] == "follow" else ""))
 	_steer(todo)
 	write.call_deferred((w[3] as Array).pick_random())
+	if w[1] == "house" and site == null and (low.contains(called.to_lower()) or called == NAMES[0]):      # (one of us picks the place, both hear of it)
+		var at := _level_ground()
+		write.call_deferred("There's no level ground here. Lead me somewhere flat" if at.y < 0 else HERE + "%d %d %d" % [at.x, at.y, at.z])
 
 ## leaves what they're at for something else
 const CALLED_AWAY := "(called away)"
@@ -222,7 +232,8 @@ func play() -> void:
 		await until(func() -> bool: return _met.size() >= int(maxf(1.0, float(Together.asked("--friends=")))), 60.0)
 		await wait(1.0)
 		var at := _level_ground()
-		if at.y < 0: say("LOOK HERE  no level ground for a hut")
+		if "--no-hut" in OS.get_cmdline_user_args(): pass      # (like a person: what they want they write)
+		elif at.y < 0: say("LOOK HERE  no level ground for a hut")
 		else: write(HERE + "%d %d %d" % [at.x, at.y, at.z])
 	else:
 		await wait(randf_range(0.5, 2.0))
@@ -254,7 +265,7 @@ func play() -> void:
 			elif _told:
 				_told = false
 				next = "follow" if talk != "" else "rest"
-			elif left() > 60.0: next = (["house", "fight", "mine", "rest"] if _dark() else ["wood", "house", "house", "hunt", "explore", "mine", "rest"]).pick_random()
+			elif left() > 60.0: next = (["house", "fight", "mine", "rest"] if _dark() else ["wood", "house", "house", "hunt", "explore", "mine", "rest"]).filter(func(w: String) -> bool: return site != null or w != "house").pick_random()
 			say("-- " + next)
 			_doing = next
 			await _do(next)
@@ -308,6 +319,7 @@ func _do(what: String) -> void:
 		"torches": await _torches()
 		"fight": await _patrol()
 		"stay": await _stay()
+		"take": await _take()
 		"follow": await _follow(what.get_slice(":", 1).strip_edges() if what.contains(":") else "")
 		_: await _rest()
 
@@ -737,6 +749,15 @@ func _stay() -> void:
 		var f := _nearest_friend()
 		if f != null and is_instance_valid(f): aim(f.eye_position())
 		await wait(0.5)
+
+## what somebody throws them
+func _take() -> void:
+	for i in 5:
+		var f := _nearest_friend()
+		if f == null or _died != "": return
+		if f.position.distance_to(p.position) > 3.0: await go(f.position, 2.5, 8.0)
+		await _pick_up(p.position, 7.0, 5.0)
+		await wait(1.5)
 
 func _rest() -> void:
 	var f := _nearest_friend()

@@ -228,7 +228,7 @@ func test_the_hill_at_night_key() -> String:
 
 ## what a person writes in the chat and what the players along take it for (debug/afternoon.gd)
 func test_wishes_in_the_chat() -> String:
-	for c: Array in [["follow me", "follow"], ["Mike, get some wood!", "wood"], ["can you guys mine some stone?", "mine"], ["alex stop", "stay"], ["come here", "follow"], ["let's go", "follow"],
+	for c: Array in [["follow me", "follow"], ["Mike, get some wood!", "wood"], ["can you guys mine some stone?", "mine"], ["alex stop", "stay"], ["come here", "follow"], ["let's go", "follow"], ["i got a few guns you guys want one?", "take"], ["ill build the house", "house"], ["let's build a hut", "house"],
 			["hello", ""], ["can you guys read this?", ""], ["don't follow me", ""], ["that's mine", ""], ["what are you two doing with all of that wood", ""], ["how do I mine", ""]]:
 		var w := Afternoon.wish_in(c[0])
 		var got: String = "" if w.is_empty() else w[1]

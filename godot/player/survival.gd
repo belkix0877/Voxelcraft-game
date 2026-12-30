@@ -234,6 +234,7 @@ func die(cause: String) -> void:
 	if not keep and Game.state == Game.State.INVENTORY:
 		# close the open screen first: the cursor and crafting grid go back into the inventory, then drop with it
 		Game.set_state(Game.State.PLAYING)
+	elif Game.state == Game.State.PAUSED: Game.set_state(Game.State.PLAYING)      # (with friends here the world goes on behind the pause menu)
 	var echoed := not keep and echo_hook.is_valid() and bool(echo_hook.call(cause, inv.slots.duplicate(true), inv.armor.duplicate(true)))
 	if echoed:
 		inv.clear()   # your death echo carries them now
