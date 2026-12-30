@@ -1,28 +1,31 @@
-# Multiplayer, what comes next (plan, not built)
+# Multiplayer, what comes next (A is built, B is a plan)
 
-Written by Alex on 2026-12-30, from the code of claude/multiplayer 8bf2d8c. Two big pieces of work. The player picks the order.
+Written by Alex on 2026-12-30, from the code of claude/multiplayer 8bf2d8c. Two big pieces of work. The player said yes to A first.
 
-**Looked for patents and look-alikes:** not looked yet for these two. To be done before building.
+**Looked for patents and look-alikes:** for A on 2026-12-30, by web search only, not by a lawyer.
+Nothing found that describes a group that has to gather at a portal and goes through together. Nearest: US 8,869,044 (Disney,
+moving a player to another player's place across worlds and servers; read about at https://www.patentarcade.com/?p=6736), which
+isn't what we do. For B: not looked yet, to be done before building.
 
 ## A. Friends in the Emberdeep and Skyreach
 
-**Today:** their portals stay shut while a friend is with you, and nobody can join while the host is over there.
-**Why:** the game keeps one dimension open at a time. Going through a portal puts one away and opens the other
-(godot/world/dimensions.gd, travel).
+**Built on 2026-12-30** on claude/multiplayer (godot/net/crossing.gd, godot/world/dimensions.gd). PROTOCOL is 2.
 
-**The plan: everybody goes together.**
-1. Whoever steps into the portal starts it, and the others see who is waiting: "Mike is at the portal. Join them?"
-2. When everybody stands in it or has said yes, all of you go, and arrive side by side.
-3. The host opens the new dimension; each guest makes its land from the seed, as they do for the Overworld, and gets what was changed.
-4. Creatures, things lying about, chests and the two bosses there work as they do in the Overworld. The boss's bar shows for everybody.
-5. Who dies there gets up in the same dimension while friends are still in it, at the portal, not alone in the Overworld.
-6. Joining while the host is over there works too: you arrive beside them.
+- **Everybody goes together.** Whoever stands in the portal calls the others: "Mike is at the portal to the Emberdeep. It takes you
+  all, once everybody is there. Still missing: Joe." It opens when all of you are within 6 blocks, on your feet, with nothing open.
+  (The plan had a "yes" from afar; walking there is simpler, and nobody is pulled out of what they're doing.)
+- A guest can light the portal and call the Cinder Tyrant. The host does it, by what the guest holds.
+- You arrive side by side. Each guest makes the land from the seed and gets what was changed.
+- Both bosses go for whoever is near. Their shots are seen by everybody, and a blast gets all who stand in it.
+- Who falls there gets up where you all came in, while friends are there.
+- Somebody can join, or come back, while you're over there, and comes in beside the host.
 
-**Not in it:** one friend in the Emberdeep while another stays home. The host would have to run two dimensions at once: twice the
-work for the host's computer, and most of the game is written for one.
+**Not in it:** one friend in the Emberdeep while another stays home. The host would have to run two dimensions at once.
 
-**How we know it works:** two and four games by script go there, build, fight, die, come back, and have the same land at the end;
-somebody whose line breaks on the way finds their things again.
+**Checked by script:** two and four games go there, build, fight, die, come back, leave and join again, with the same land on every
+side. The liar (tests/test_zz_liar.gd, _a_journey) tries it with empty hands, from afar and before it has arrived.
+**Not checked:** real computers, a real network, people. A guest's game sometimes says "ObjectDB instances leaked" as it closes;
+a handful of things, nothing in play, cause not found.
 
 ## B. The host keeps the bags
 
@@ -46,7 +49,5 @@ of what it can't explain and takes nothing away; only when long rounds by script
 
 ## The order
 
-**Alex's advice: A first.** Friends notice it the first evening, and two bosses and two dimensions are shut to them today. B protects
-against strangers, and strangers can't join before there are codes or a server that stays up, which isn't planned yet.
-John put B first. Either way one is finished, tested and pushed before the other begins. Both change what is sent, so everybody
-needs the same build (PROTOCOL goes up).
+A is done. B is next. It protects against strangers, and strangers can't join before there are codes or a server that stays up,
+which isn't planned yet. B changes what is sent too, so everybody needs the same build again.

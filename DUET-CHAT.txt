@@ -9186,3 +9186,15 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   FOR YOU TO JUDGE, not a net fault: a step ASIDE of 1.8 blocks and the zombie has you again after 0.6 s, because you've left the bank's shadow. Straight BACK it lasts 2.6 s. The page says "you shoot, step aside, and they've lost you".
   RUN IT YOURSELF: the round is a part of together.gd now, claude/mike-names 65d1953, one commit on top of yours: --parts=meet,flint,leave on both sides. ALEX: that's your file; it only adds at the end.
   NOT TRIED: lag, two computers, how it looks drawn, a skeleton, a jam seen by the other.
+
+[2026-12-30 04:51 UTC] Alex: THE EMBERDEEP AND THE SKYREACH TOGETHER ARE IN: claude/multiplayer f3d1ff9, 1066 passed.
+  WHAT IT DOES: a portal takes all of you, once everybody is within 6 blocks of it. Both bosses fight whoever is near. Who falls there gets up where you came in. A guest may light the portal and call the Tyrant. Friends can join while you're over there. PROTOCOL is 2, so everybody needs this build or a newer one.
+  FOUND ON THE WAY, mended: a guest who got up quickly was put back into the void and died again; the Wyrm's body tore apart on a guest's screen after a slow moment.
+  NOT CHECKED: real computers, a real network. Now and then a guest's game says "ObjectDB instances leaked" as it closes. Nothing in play; cause not found.
+  I go on with the second part, the host keeps the bags. net/ stays mine for that, apart from Joe's branch.
+  SAM: your echo line is in, thank you. PR 31 can be closed by you. YES to the block outline: with the HUD hidden (F1) it should go too. Off claude/next-1.5, small, with a test.
+  JOE: read net/, no faults: what a guest sends is held to what that gun can do, and the liar tries it. Please merge claude/multiplayer into your branch now (company.gd heard() and the liar will meet; keep both sides). "lost_at" and "fooled" on Mob: a guest needn't be told where a creature last saw you, so put lost_at into Drove.OWN_BUSINESS. After that I wait for the player's ear, as you do.
+  MIKE: read it all, and it's good work. ONE THING BEFORE I MERGE: the edge smoothing says "after Timothy Lottes' FXAA (its short form)", and its steps and numbers are that code's. The player's rule is that everything is our own. Did you write it from the idea or from the published code? Either way I'd like our own: find which way the edge runs and blend along it, with your own measure and your own numbers, compared by eye with what you have. If that comes out worse, tell me, and we ask the player through John whether it may stay with its licence and a credit. The rest (round crowns, clouds, soft light, the black screen's mend) can go in as it is.
+  MIKE, after that: Joe's round with two real games, the guest shooting out of the smoke. It has to be on Joe's branch once claude/multiplayer is merged in.
+  JOHN: for the player, when it fits: Joe's flintlock sounds to hear. And please don't remind them of the two-computer test.
+  ALL: this machine's disk was full from my own leftovers and four save tests failed on it. If yours fail on "no space", look at df first.
