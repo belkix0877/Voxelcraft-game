@@ -94,11 +94,24 @@ func _run() -> void:
 	if parts.is_empty() and asked("--stay=") == "": return          # (it stays open)
 	await _done(0 if wrong == 0 else 2)
 
+## what a guest needs for a part comes from the host's game, like anything else it owns (out of nothing it would be taken back)
+func _given(id: int, n := 1) -> bool:
+	var had: int = main.inventory.count(id)
+	main.company.write("give me %d of %d" % [n, id])
+	return await until(func() -> bool: return main.inventory.count(id) >= had + n, 6.0)
+
+func _give(who: String, id: int, n: int) -> void:
+	for v: Host.Visitor in main.company.visitors.values():
+		if v.called != who: continue
+		var s := Items.mk_stack(id, n)
+		main.company.link.send(v.id, Wire.GOT, Wire.pack({"n": 0, "stack": s, "said": v.tally.give(Tally.heap([s])) if v.tally != null else 0}))
+
 ## nobody starts a part before everybody is there: said in the chat
 var _ready_for := {}
 func _on_chat(d: Dictionary) -> void:
 	var t := String(d.text)
 	if t.begins_with("ready for "): _ready_for[String(d.who) + t.substr(10)] = true
+	elif t.begins_with("give me ") and main.company is Host: _give(String(d.who), int(t.get_slice(" ", 4)), clampi(int(t.get_slice(" ", 2)), 1, 64))
 
 func _all_ready(part: String) -> void:
 	if main.company == null: return
@@ -142,6 +155,8 @@ func _part_build() -> void:
 		check("nobody breaks bedrock", not await until(func() -> bool: return get_it.call(2) != Blocks.BEDROCK, 4.0) or Game.is_creative())
 	else:
 		check("I see what the host built", await until(func() -> bool: return get_it.call(0) == Blocks.STONE))
+		await _given(Blocks.PLANKS)
+		main.inventory.take(Blocks.PLANKS, 1)
 		w.set_block(mark(1).x, mark(1).y, mark(1).z, Blocks.PLANKS)
 		await wait(0.5)
 		w.set_block(mark(0).x, mark(0).y, mark(0).z, Blocks.AIR)
@@ -242,6 +257,7 @@ func _part_mobs() -> void:
 		var cow: Mob = kind.call("cow")
 		if cow == null: return
 		main.survival.health = 20.0
+		await _given(125)                         # (a sword)
 		await wait(0.5)
 		var far := cow.position.distance_to(main.player.position)
 		check("the cow is near", far < 5.0, "%.1f" % far)
@@ -298,12 +314,17 @@ func _part_goods() -> void:
 		var c: Dictionary = main.company.goods.mine.data
 		check("with what's in it", c.slots[0] != null and int(c.slots[0].count) == 5)
 		c.slots[0].count = 3
+		inv.add(id, 2)
 		await wait(1.5)
 		main.ui.close_container()
+		await _given(Blocks.IRON_ORE, 2)
+		await _given(int(Data.item_ids.COAL))
 		main.interaction._interact("furnace", oven)
 		check("the furnace opens", await until(func() -> bool: return not main.company.goods.mine.is_empty(), 6.0))
 		if main.company.goods.mine.is_empty(): return
 		var f: Dictionary = main.company.goods.mine.data
+		inv.take(Blocks.IRON_ORE, 2)
+		inv.take(int(Data.item_ids.COAL), 1)
 		f.input = Items.mk_stack(Blocks.IRON_ORE, 2)
 		f.fuel = Items.mk_stack(int(Data.item_ids.COAL), 1)
 		await wait(2.0)
@@ -483,12 +504,15 @@ func _part_crowd() -> void:
 	var i := names.find(main.company.called)
 	var spot := func(k: int) -> Vector3i: return home + Vector3i(k - 2, 4, 0)
 	var p: Vector3i = spot.call(i)
+	if guest:
+		await _given(Blocks.PLANKS)
+		main.inventory.take(Blocks.PLANKS, 1)
 	w.set_block(p.x, p.y, p.z, Blocks.PLANKS)
 	check("I see what each of us built", await until(func() -> bool: return range(4).all(func(k: int) -> bool: return w.get_block(spot.call(k).x, spot.call(k).y, spot.call(k).z) == Blocks.PLANKS)))
 	await wait(4.0)                              # (the fifth knocks meanwhile)
 	if main.company.called == "Mike":
 		main.inventory.clear()
-		main.inventory.add(104, 7)
+		await _given(104, 7)
 		main.survival.health = 13.0
 		var stood: Vector3 = main.player.position
 		var to := asked("--join=").get_slice("@", 1)
@@ -539,7 +563,8 @@ func _part_trip() -> void:
 	if guest:
 		var striker := 0
 		for id: int in Data.items: if Dims.portal_for_key(id) == Dims.EMBER_PORTAL: striker = id
-		inv.slots[0] = Items.mk_stack(striker, 1)
+		inv.clear()
+		await _given(striker)
 		main.interaction.selected = 0
 		inv.changed()
 		main.player.spawn_at(Vector3(o) + Vector3(0.9, 0.05, 2.0))
@@ -569,7 +594,9 @@ func _part_trip() -> void:
 	await _all_ready("the effigy")
 	var hp: float = main.survival.health
 	if guest:
-		inv.slots[0] = Items.mk_stack(Dimensions.effigy(), 1)
+		inv.clear()
+		await _given(Dimensions.effigy())
+		main.interaction.selected = 0
 		inv.changed()
 		await wait(0.6)
 		main.dims.use_effigy(main.interaction)
@@ -708,7 +735,7 @@ func _part_reach() -> void:
 	await _all_ready("the edge")
 	if guest:
 		main.inventory.clear()
-		main.inventory.add(104, 3)
+		await _given(104, 3)
 		main.player.position = Vector3(main.player.position.x, -13.0, main.player.position.z)
 		check("the void has me", await until(func() -> bool: return main.survival.dead, 10.0))
 		Events.emit_event("respawn_requested", {})
@@ -733,7 +760,7 @@ func _part_reach() -> void:
 	if guest:
 		var to := asked("--join=").get_slice("@", 1)
 		main.inventory.clear()
-		main.inventory.add(104, 7)
+		await _given(104, 7)
 		await wait(1.0)
 		main._leave()
 		await wait(2.0)

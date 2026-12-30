@@ -724,30 +724,44 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 		return true
 	# bone meal ripens crops, grows saplings and sprouts flowers on grass
 	if id == int(Data.item_ids.get("BONE_MEAL", 0)) and sim != null:
-		var used := false
-		if tid == Blocks.WHEAT or Chunk.grows(tid):
-			used = sim.grow(t, tid, world.get_meta_at(t.x, t.y, t.z), true)
-			if not used and Farming.pace(world, t) <= 0.0: Farming.tell_cold()
-		elif tid == Blocks.BURNT_GROUND:
-			world.set_block(t.x, t.y, t.z, Blocks.GRASS)
-			used = true
-		elif tid == Blocks.GRASS:
-			for i in 10:
-				var x := t.x + randi_range(-2, 2)
-				var z := t.z + randi_range(-2, 2)
-				if world.get_block(x, t.y, z) == Blocks.GRASS and world.get_block(x, t.y + 1, z) == Blocks.AIR:
-					var plant: int = Blocks.TALL_GRASS if randf() < 0.7 else [Blocks.RED_FLOWER, Blocks.YELLOW_FLOWER, Blocks.BLUE_FLOWER][randi() % 3]
-					world.set_block(x, t.y + 1, z, plant)
-			used = true
-		if used:
-			_burst(Vector3(t) + Vector3(0.5, 1.0, 0.5), Blocks.tex[Blocks.GRASS * 4], 8)
-			if not creative():
-				s.count = int(s.count) - 1
-				if int(s.count) <= 0:
-					inv.slots[selected] = null
-				inv.changed()
-		return used
+		if not (tid in [Blocks.WHEAT, Blocks.BURNT_GROUND, Blocks.GRASS] or Chunk.grows(tid)): return false
+		if ask.is_valid():               # (in a friend's world it grows in their game)
+			ask.call("meal", {"at": t})
+			return true
+		return fed(t, feed(t))
 	return false
+
+var ask := Callable()                    # a guest's: asks the host for what only its game can do
+
+## bone meal on what grows there: "" or why nothing came of it
+func feed(t: Vector3i) -> String:
+	var tid := world.get_block(t.x, t.y, t.z)
+	if tid == Blocks.WHEAT or Chunk.grows(tid):
+		if sim.grow(t, tid, world.get_meta_at(t.x, t.y, t.z), true): return ""
+		return "cold" if Farming.pace(world, t) <= 0.0 else "no"
+	if tid == Blocks.BURNT_GROUND: return "" if world.set_block(t.x, t.y, t.z, Blocks.GRASS) else "no"
+	if tid != Blocks.GRASS: return "no"
+	for i in 10:
+		var x := t.x + randi_range(-2, 2)
+		var z := t.z + randi_range(-2, 2)
+		if world.get_block(x, t.y, z) == Blocks.GRASS and world.get_block(x, t.y + 1, z) == Blocks.AIR:
+			var plant: int = Blocks.TALL_GRASS if randf() < 0.7 else [Blocks.RED_FLOWER, Blocks.YELLOW_FLOWER, Blocks.BLUE_FLOWER][randi() % 3]
+			world.set_block(x, t.y + 1, z, plant)
+	return ""
+
+## what came of it, here or in the host's game
+func fed(t: Vector3i, why: String) -> bool:
+	if why == "cold": Farming.tell_cold()
+	if why != "": return false
+	_burst(Vector3(t) + Vector3(0.5, 1.0, 0.5), Blocks.tex[Blocks.GRASS * 4], 8)
+	if not creative():
+		var s = held()
+		if s == null or int(s.id) != int(Data.item_ids.BONE_MEAL): inv.take(int(Data.item_ids.BONE_MEAL), 1)      # (another in hand meanwhile)
+		else:
+			s.count = int(s.count) - 1
+			if int(s.count) <= 0: inv.slots[selected] = null
+		inv.changed()
+	return true
 
 func _interact(kind: String, p: Vector3i) -> void:
 	match kind:

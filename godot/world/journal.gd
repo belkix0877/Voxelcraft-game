@@ -488,6 +488,7 @@ func claim(id: String, tell := true) -> bool:
 	if status(id) != "done" or inv == null:
 		return false
 	claimed[id] = true
+	Events.emit_event("came_by", {"how": "quest", "id": id})
 	if tell: _spilled = false
 	var at := player.position + Vector3(0, 1, 0) if player != null and is_instance_valid(player) else Vector3.ZERO
 	for r in quest(id).get("rewards", []):

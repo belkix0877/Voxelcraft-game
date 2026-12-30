@@ -11,6 +11,8 @@ const PATIENCE := 10.0               # seconds somebody may stand at the door wi
 const LAND_A_FRAME := 3
 const LOOKS_AT := 2                  # pieces of land a frame, to see whether a guest made the same
 const THINGS_MOST := 65536
+const STRICT := true                 # what can't be is refused and taken back; otherwise it's only written down (notes)
+const RACE := 3000                   # ms: two of you broke the same block, and both have what came of it
 
 class Visitor:
 	var id := 0
@@ -36,6 +38,12 @@ class Visitor:
 	var home := Vector3.INF          # where they get up again: a bedroll that was seen to be there, or where the world begins
 	var woke := false                # they just got up there
 	var put := 0                     # we've put them back and wait till they're there
+	var tally: Tally = null          # what they can own (not in a creative world, where everybody has everything)
+	var watch: Watch = null          # and what they can do
+	var step_ms := 0
+	var notes := 0                   # how often something couldn't be
+	var told := -60000
+	var catches := 3.0               # fish they may have landed by now
 	var away := 0                    # on the way to another dimension: 2 not heard of yet, 1 its land is being made, 0 there
 
 var visitors := {}                   # id -> Visitor
@@ -48,6 +56,9 @@ var news: Happenings                 # lightning, fires, falling trees, beds
 var goods: Goods                     # things lying about, chests and furnaces
 var crossing: Crossing               # going through a portal, all of us
 var trip := 0                        # which journey this is: a word from before the last one isn't listened to
+var notes: PackedStringArray = []    # what couldn't be, and who said it
+var _lately := {}                    # Vector3i -> [block, meta, who took it out (0: this game), when]
+var _by := 0                         # whose changes are being made just now
 var moving := false                  # this game is between two dimensions
 
 func open(m: Node, my_name: String, port := Link.PORT) -> Error:
@@ -121,6 +132,7 @@ func _gone(id: int) -> void:
 	visitors.erase(id)
 	main.mobs.turn(main.mobs.you)
 	news.gone(id)
+	_close_book(v)
 	_forget(id)
 	to_all(Wire.LEFT, Wire.pack({"id": id}))
 	say("%s left" % v.called)
@@ -160,6 +172,7 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 		things.pos = WorldSave.v3(spawn)
 	v.at = WorldSave.to_v3(things.get("pos"), spawn) if things is Dictionary else spawn
 	v.in_world = true
+	_open_book(v, things)
 	var here := []
 	for o: Visitor in visitors.values():
 		if o.in_world and o != v: here.append({"id": o.id, "name": o.called, "looks": o.looks})
@@ -172,7 +185,12 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 		"clock": _clock(), "changed": Wire.places(changed.keys()).compress(FileAccess.COMPRESSION_ZSTD), "changed_n": changed.size()}))
 	var f := _new_friend(v.id, v.called)
 	f.creative = Game.is_creative()
-	f.tell = func(kind: int, d: Dictionary) -> void: link.send(v.id, kind, Wire.pack(d))
+	f.tell = func(kind: int, d: Dictionary) -> void:
+		if v.watch != null:
+			if kind == Wire.HURT: v.watch.hurt(d)
+			elif kind == Wire.PUSH: v.watch.shoved()
+			elif d.has("heals"): v.watch.hp = 20.0
+		link.send(v.id, kind, Wire.pack(d))
 	to_all(Wire.JOINED, Wire.pack({"id": v.id, "name": v.called, "looks": {}}), true, v.id)
 	say("%s joined" % v.called)
 	_round()
@@ -251,7 +269,7 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 		Wire.ASK: _asked(v, Wire.to_cells(b))
 		Wire.THINGS: _keep(v, b)
 		Wire.BYE: link.drop(id, 0.0)
-		Wire.HIT, Wire.PUT, Wire.TAKE, Wire.BORROW, Wire.RETURN, Wire.UP, Wire.HEAR, Wire.SHOT, Wire.BED, Wire.SAY, Wire.USE:
+		Wire.HIT, Wire.PUT, Wire.TAKE, Wire.BORROW, Wire.RETURN, Wire.UP, Wire.HEAR, Wire.SHOT, Wire.BED, Wire.SAY, Wire.USE, Wire.FROM:
 			var d = Wire.unpack(b)
 			if d == null or (v.step == null and kind != Wire.SAY): return
 			match kind:
@@ -263,12 +281,17 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				Wire.BED: news.bed(id, Wire.yes(d.get("lies")))
 				Wire.SAY: _said(v, d)
 				Wire.USE: _use(v, d)
+				Wire.FROM: _came_by(v, d)
 				Wire.UP:
+					if v.woke and v.tally != null: v.tally.got_up()
 					if v.woke: main.mobs._on_got_up({"pos": v.at})
 					v.woke = false
 				Wire.HEAR, Wire.SHOT:
 					if v.noise < 1.0: return
 					v.noise -= 1.0
+					if kind == Wire.SHOT and v.tally != null:
+						if not (v.tally.has(int(Data.item_ids.BOW)) and v.tally.pay(Tally.one(int(Data.item_ids.ARROW)))) and note(v, "shoots without a bow and an arrow"): return
+						v.watch.arrows = mini(v.watch.arrows + 1, 64)
 					var out := heard(kind, d, v.at)
 					if not out.is_empty(): _near(kind, out, id)
 
@@ -288,6 +311,20 @@ func _moved(v: Visitor, s: Wire.Step) -> void:
 		return
 	v.room -= 0.0 if got_up else way
 	if got_up: v.woke = true
+	if v.watch != null:
+		var now := Time.get_ticks_msec()
+		var since := clampf((now - v.step_ms) / 1000.0, 0.0, 0.25)
+		v.step_ms = now
+		if got_up or s.has(Wire.DOWN): v.watch.comes_in(s.pos)
+		else:
+			var back := v.watch.step(s.pos, since)
+			if back != Vector3.INF and note(v, "goes through walls or hangs in the air at %v" % s.pos.snapped(Vector3.ONE * 0.1)):
+				v.at = back
+				v.put = 1
+				v.watch.comes_in(back)
+				link.send(v.id, Wire.PUT_BACK, Wire.pack({"at": WorldSave.v3(back)}))
+				return
+		if s.has(Wire.DOWN) and not Game.keep_inventory(): v.tally.fell()
 	v.at = s.pos
 	v.step = s
 	var f: Friend = friends[v.id]
@@ -302,6 +339,9 @@ func _wakes(v: Visitor, at: Vector3) -> bool:
 func _on_block(p: Vector3i, id: int, meta: int, was: int) -> void:
 	if id != was and not (BlockEntities.is_furnace(id) and BlockEntities.is_furnace(was)): goods.broken(p)
 	changed[Vector2i(p.x >> 4, p.z >> 4)] = true
+	if id != was and inside() > 0:
+		if _lately.size() > 4000: _lately.clear()
+		_lately[p] = [was, 0, _by, Time.get_ticks_msec()]
 	if inside() > 0: _so.append([p, id, meta])
 
 func _flush() -> void:
@@ -321,11 +361,21 @@ func _asked(v: Visitor, d) -> void:
 		var old := w.get_block(p.x, p.y, p.z)
 		var meta := w.get_meta_at(p.x, p.y, p.z)
 		v.cells -= 1.0
-		if v.cells < 0.0 or not may_change(p, old, int(c[1]), int(c[3]), eye):
+		var can := v.cells >= 0.0 and may_change(p, old, int(c[1]), int(c[3]), eye)
+		if not can and v.tally != null: _too_late(v, p, c)
+		if can and v.tally != null:
+			var why := v.watch.digs(old) if c[1] == Blocks.AIR and old != Blocks.AIR and not Blocks.is_liquid(old) else ""
+			if why == "": why = v.tally.change(old, meta, int(c[1]), int(c[2]))
+			if why != "" and note(v, why):
+				can = false
+				v.cells = maxf(v.cells - 8.0, -CELLS_A_SECOND)      # (a second of nothing at the most)
+		if not can:
 			if w.is_ready_at(p.x, p.z): back.append([p, old, meta])
 			else: back.append([p, int(c[3]), 0])
 			continue
+		_by = v.id
 		w.set_block(p.x, p.y, p.z, int(c[1]), int(c[2]))
+		_by = 0
 		if c[1] == Blocks.AIR and WildTrees.is_log(old) and w.get_block(p.x, p.y, p.z) == Blocks.AIR: main.felling.cut(p, old, meta, v.at)
 	_flush()
 	if not back.is_empty(): link.send(v.id, Wire.SO, Wire.cells(back))
@@ -408,6 +458,113 @@ func _said(v: Visitor, d: Dictionary) -> void:
 
 func lies_down(yes: bool) -> void: news.bed(0, yes)
 
+# ── what can be (net/tally.gd, net/watch.gd) ──
+## somebody said something that can't be. True: it isn't let through
+func note(v: Visitor, what: String) -> bool:
+	v.notes += 1
+	if notes.size() < 500: notes.append("%s %s" % [v.called, what])
+	if v.notes <= 20 or v.notes % 100 == 0: push_warning("Host: %s %s" % [v.called, what])
+	return STRICT
+
+func _open_book(v: Visitor, things) -> void:
+	if Game.is_creative(): return
+	v.tally = Tally.new()
+	v.watch = Watch.new(v.tally, main.world)
+	if not things is Dictionary: return
+	var inv := Inventory.new()
+	inv.load_dict(Wire.dict(things.get("inventory")))
+	v.tally.gain(Tally.heap(inv.slots + inv.armor))
+	v.watch.hp = Wire.number(Wire.dict(things.get("vitals")).get("health"), 1.0, 20.0, 20.0)
+
+func _close_book(v: Visitor) -> void:
+	var things = Wire.dict(book.get(v.key)).get("things")
+	if v.tally == null or not things is Dictionary or not things.get("inventory") is Dictionary: return
+	if v.step != null and v.step.has(Wire.DOWN): v.tally.got_up()
+	if STRICT: v.tally.at_the_end(things.inventory)
+
+## the bag as their game has it: what can't be in it is taken out, here and there. Returns what we keep for them
+func _look_in(v: Visitor, d: Dictionary) -> Dictionary:
+	var inv := Inventory.new()
+	inv.load_dict(d.inventory)
+	if v.tally == null: return inv.to_dict()
+	var hand := Wire.list(d.get("hand")).slice(0, 64).map(Goods.stack_of)
+	var out := v.tally.bag(inv.slots + inv.armor + hand, Wire.whole(d.get("heard"), 0, 1 << 40), Wire.yes(d.get("open")))
+	if out.n.is_empty() and out.u.is_empty(): return inv.to_dict()
+	var words: PackedStringArray = []
+	for id: int in out.n: words.append("%d %s" % [out.n[id], Data.name_of(id)])
+	for id: int in out.u: words.append("%d uses of %s" % [out.u[id], Data.name_of(id)])
+	if note(v, "has %s, and nobody knows where from" % ", ".join(words)):
+		var said := v.tally.give(out, -1)
+		Tally.take_out([inv.slots, inv.armor], out.n, out.u)
+		link.send(v.id, Wire.TAKEN, Wire.pack({"n": out.n, "u": out.u, "said": said}))
+		if not out.n.is_empty() and Time.get_ticks_msec() - v.told > 60000:
+			v.told = Time.get_ticks_msec()
+			say("%s's game had %s that nobody can account for. They're gone again." % [v.called, ", ".join(words.slice(0, 3))])
+	return inv.to_dict()
+
+## it couldn't be changed. If somebody else was quicker, nobody loses by it: both have what came out, and what wasn't put down comes back
+func _too_late(v: Visitor, p: Vector3i, c: Array) -> void:
+	var l = _lately.get(p)
+	if l == null or Time.get_ticks_msec() - int(l[3]) > RACE or l[2] == v.id: return
+	if c[1] == Blocks.AIR and l[0] == c[3] and l[0] != Blocks.AIR:
+		l[2] = v.id
+		if v.watch.digs(l[0]) == "": v.tally.change(l[0], l[1], Blocks.AIR, 0)
+	elif c[3] == l[0] and c[1] != Blocks.AIR and not Blocks.is_liquid(c[1]):
+		l[2] = v.id
+		var by := Tally.put_by(c[1])
+		if by > 0 and not (Blocks.shape[c[1]] == Blocks.S_DOOR and c[2] & Blocks.DOOR_TOP) and v.tally.pay(Tally.one(by)):
+			var s := Items.mk_stack(by, 1)
+			link.send(v.id, Wire.GOT, Wire.pack({"n": 0, "stack": s, "said": v.tally.give(Tally.heap([s]))}))
+
+## something came to them that this game didn't see: a fish, a reward, a gift, a trade. If it can be, it's counted
+func _came_by(v: Visitor, d: Dictionary) -> void:
+	if v.tally == null or v.step.has(Wire.DOWN): return
+	match Wire.text(d.get("how"), 8):
+		"quest":
+			var id := Wire.text(d.get("id"), 40)
+			var had: Array = Wire.list(Wire.dict(book.get(v.key)).get("quests"))
+			var q: Dictionary = main.journal.quest(id)
+			if q.is_empty() or id in had: return
+			if not book.has(v.key): book[v.key] = {"name": v.called}
+			book[v.key].quests = had + [id]
+			for r: Dictionary in q.get("rewards", []): v.tally.gain(Tally.one(main.journal.item_id(String(r.get("item", ""))), int(r.get("count", 1))))
+		"fish":
+			var id := Wire.whole(d.get("id"), 0, 65535)
+			if v.catches < 1.0 or not Fishes.gives(id) or not v.tally.has_any([Angling.line_id(), Angling.rod_id()]) or not _by_water(v.at): return
+			v.catches -= 1.0
+			v.tally.gain(Tally.one(id))
+		"gift":
+			var m := herd.by_number(Wire.whole(d.get("n"), 0, 1 << 40))
+			if not m is Villager or m.village == "" or m.body.pos.distance_to(v.at) > REACH: return
+			var kept: Dictionary = Wire.dict(Wire.dict(book.get(v.key)).get("gifts"))
+			var today: float = main.day + main.time_of_day
+			if today - float(kept.get(m.village, -99.0)) < Care.GIFT_DAYS - 0.1: return
+			kept[m.village] = today
+			if not book.has(v.key): book[v.key] = {"name": v.called}
+			book[v.key].gifts = kept
+			var g: Array = Care.GIFTS.get(m.prof, Care.GIFTS.farmer)
+			v.tally.gain(Tally.one(int(g[0]), int(g[1])))
+		"trade":
+			var m := herd.by_number(Wire.whole(d.get("n"), 0, 1 << 40))
+			var offer := Wire.list(d.get("offer"))
+			if not m is Villager or offer.size() < 4 or m.body.pos.distance_to(v.at) > REACH: return
+			if not (m.trades + Villager.fish_deals(m.village, true)).any(func(o: Array) -> bool: return str(o) == str(offer)): return
+			var asks: Array = offer[0] if offer[0] is Array else [offer[0]]
+			var paid := {"n": {}, "u": {}}
+			var n := 0
+			for id in Wire.dict(d.get("paid")):
+				if not id in asks: return
+				paid.n[id] = Wire.whole(d.paid[id], 0, 9999)
+				n += paid.n[id]
+			if n == int(offer[1]) and v.tally.pay(paid): v.tally.gain(Tally.one(int(offer[2]), int(offer[3])))
+
+func _by_water(at: Vector3) -> bool:
+	for x in range(-24, 25, 3):
+		for z in range(-24, 25, 3):
+			for y in range(-14, 4):
+				if main.world.get_block(floori(at.x) + x, floori(at.y) + y, floori(at.z) + z) in [Blocks.WATER, Blocks.ICE]: return true
+	return false
+
 # ── what is theirs ──
 func _keep(v: Visitor, b: PackedByteArray) -> void:
 	if b.size() > THINGS_MOST: return
@@ -416,12 +573,14 @@ func _keep(v: Visitor, b: PackedByteArray) -> void:
 	var keep := {}
 	for k in ["version", "pos", "yaw", "pitch", "flying", "selected", "inventory", "vitals"]:
 		if d.has(k): keep[k] = d[k]
+	if d.get("inventory") is Dictionary: keep.inventory = _look_in(v, d)
 	if v.away > 0 or (v.step != null and not v.step.has(Wire.DOWN)): keep.pos = WorldSave.v3(v.at)      # (we know where they are)
 	var bed := WorldSave.to_v3(Wire.dict(keep.get("vitals")).get("spawn"), Vector3.INF)
 	if main.dims.dim == Dims.OVER and not moving and bed.is_finite() and absf(bed.x) < Wire.FAR and absf(bed.z) < Wire.FAR and bed.distance_to(v.home) > 0.5:
 		var b0 := Vector3i(bed.floor()) - Vector3i(0, 1, 0)
 		if main.world.is_ready_at(b0.x, b0.z) and main.world.get_block(b0.x, b0.y, b0.z) == Blocks.BED: v.home = bed
-	book[v.key] = {"name": v.called, "dim": "" if moving else main.dims.dim, "things": JSON.parse_string(JSON.stringify(keep))}
+	if not book.has(v.key): book[v.key] = {}
+	book[v.key].merge({"name": v.called, "dim": "" if moving else main.dims.dim, "things": JSON.parse_string(JSON.stringify(keep))}, true)
 	if v.home.is_finite(): book[v.key].home = WorldSave.v3(v.home)
 
 func _clock() -> Dictionary:
@@ -439,6 +598,13 @@ func _process(dt: float) -> void:
 		v.noise = minf(v.noise + 25.0 * dt, 40.0)
 		v.lines = minf(v.lines + 0.7 * dt, 4.0)
 		v.beds = minf(v.beds + 0.1 * dt, 3.0)
+		v.catches = minf(v.catches + 0.25 * dt, 3.0)
+		if v.watch != null and v.step != null and v.away == 0 and not moving:
+			v.watch.world = main.world
+			v.watch.tick(dt, 1.0 if Game.difficulty() == "peaceful" else 1.0 / 3.0)
+			if v.watch.lives_on(dt, v.step.has(Wire.DOWN)) and note(v, "was struck down and goes on"):
+				_sorry(v.id, "The host's game counted more blows than anybody can stand.")
+				continue
 		if link.leaving(v.id) or moving: continue
 		_flush()
 		_serve(v)
@@ -508,6 +674,7 @@ func arrived() -> void:
 	for v: Visitor in visitors.values():
 		if not v.in_world: continue
 		v.at = beside_host()
+		if v.watch != null: v.watch.comes_in(v.at)
 		friends[v.id].position = v.at
 		link.send(v.id, Wire.WENT, Wire.pack({"to": main.dims.dim, "n": trip, "at": WorldSave.v3(v.at), "yaw": main.player.yaw, "landing": WorldSave.v3(main.dims.landing), "changed": all, "changed_n": changed.size()}))
 	moving = false
@@ -524,12 +691,19 @@ func _use(v: Visitor, d: Dictionary) -> void:
 	var what := Wire.text(d.get("what"), 8)
 	var held := v.step.held
 	var why := ""
+	var said := 0
 	if v.step.has(Wire.DOWN): return
+	if v.tally != null and not v.tally.has(held) and note(v, "uses %s and has none" % Data.name_of(held)): return
 	if what == "key" and d.get("at") is Vector3i and d.get("side") is Vector3i:
 		var sheet := Dims.portal_for_key(held)
 		if sheet == 0 or Vector3(d.at).distance_to(v.at) > REACH or (d.side as Vector3i).length_squared() != 1: return
 		why = main.dims.light_portal(d.at, d.side, sheet)
 	elif what == "effigy" and held == Dimensions.effigy():
 		why = main.dims.call_tyrant(friends[v.id])
+		if why == "" and v.tally != null: said = v.tally.give(Tally.one(held), -1)
+	elif what == "meal" and held == int(Data.item_ids.BONE_MEAL) and d.get("at") is Vector3i:
+		if Vector3(d.at).distance_to(v.at) > REACH or not main.world.is_ready_at(d.at.x, d.at.z): return
+		why = main.interaction.feed(d.at)
+		if why == "" and v.tally != null: said = v.tally.give(Tally.one(held), -1)
 	else: return
-	link.send(v.id, Wire.USED, Wire.pack({"what": what, "why": why}))
+	link.send(v.id, Wire.USED, Wire.pack({"what": what, "why": why, "at": d.get("at"), "said": said}))

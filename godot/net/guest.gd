@@ -94,7 +94,7 @@ func _got(_id: int, kind: int, b: PackedByteArray) -> void:
 		Wire.MOBS_AT:
 			var all = Wire.to_mobs_at(b)
 			if all != null: herd.move(all)
-		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
+		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.TAKEN, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
 			var d = Wire.unpack(b)
 			if d != null and herd != null and main.world != null: _told_of(kind, d)
 		Wire.SET_OFF, Wire.WENT, Wire.USED:
@@ -102,7 +102,10 @@ func _got(_id: int, kind: int, b: PackedByteArray) -> void:
 			if d == null or herd == null or main.world == null or main.player == null: return
 			if kind == Wire.SET_OFF: main.dims.set_off(Wire.text(d.get("to"), 12))
 			elif kind == Wire.WENT: _went(d)
-			else: main.dims.used(Wire.text(d.get("what"), 8), Wire.text(d.get("why"), 120))
+			else:
+				goods.hear(d)
+				if Wire.text(d.get("what"), 8) == "meal": main.interaction.fed(d.at if d.get("at") is Vector3i else Vector3i.ZERO, Wire.text(d.get("why"), 120))
+				else: main.dims.used(Wire.text(d.get("what"), 8), Wire.text(d.get("why"), 120))
 		Wire.CLOCK: _set_clock(Wire.dict(Wire.unpack(b)))
 		Wire.PUT_BACK:
 			if main.player != null: main.player.spawn_at(WorldSave.to_v3(Wire.dict(Wire.unpack(b)).get("at"), main.player.position))
@@ -117,6 +120,7 @@ func _told_of(kind: int, d: Dictionary) -> void:
 		Wire.DROPS_AT: goods.move(d)
 		Wire.DROPS_GONE: goods.vanish(Wire.list(d.get("n")))
 		Wire.GOT: goods.got(d)
+		Wire.TAKEN: goods.taken(d)
 		Wire.LENT: goods.lent_us(d)
 		Wire.HEAR, Wire.SHOT: heard(kind, d)
 		Wire.STRIKE: Happenings.struck(main, d)
@@ -149,11 +153,13 @@ func ready_to_play() -> void:
 	main.drops.ask = goods.want
 	main.drops.lay = goods.throw
 	main.interaction.lend = goods.open
+	main.interaction.ask = use
 	main.felling.taking = _take_out
 	Events.on("container_closed", _on_closed)
 	Events.on("got_up", _on_up)
 	Events.on("player_died", _on_down)
 	Events.on("setting_changed", _on_setting)
+	Events.on("came_by", _on_came_by)
 	hear()
 
 func _exit_tree() -> void:
@@ -162,6 +168,7 @@ func _exit_tree() -> void:
 	Events.off("got_up", _on_up)
 	Events.off("player_died", _on_down)
 	Events.off("setting_changed", _on_setting)
+	Events.off("came_by", _on_came_by)
 
 ## the host's word for these is on its way: here they go with the picture of the tree
 func _take_out(cells: Array[Vector3i]) -> void:
@@ -175,7 +182,22 @@ func _on_setting(d: Dictionary) -> void:
 func write(line: String) -> void: link.send(Link.HOST, Wire.SAY, Wire.pack({"text": line.left(Names.LINE_MOST)}))
 func lies_down(yes: bool) -> void: link.send(Link.HOST, Wire.BED, Wire.pack({"lies": yes}))
 
-func _on_closed(_d: Dictionary) -> void: goods.closed()
+func _on_closed(_d: Dictionary) -> void:
+	speak_up()
+	goods.closed()
+	tell_things()
+
+## what we've done so far is said first, so that whatever comes next can be understood
+func speak_up() -> void:
+	if you == 0 or main.world == null: return
+	goods.tell()
+	_ask()
+
+## a fish, a reward, a gift, a trade: the host didn't see it
+func _on_came_by(d: Dictionary) -> void:
+	if you == 0 or main.world == null: return
+	speak_up()
+	link.send(Link.HOST, Wire.FROM, Wire.pack(d))
 ## said at once and for certain: otherwise whoever gets up again quickly seems to leap there, and is put back where they fell
 func _on_down(_d: Dictionary) -> void:
 	if you != 0 and main.player != null: link.send(Link.HOST, Wire.MOVE, Wire.step(my_step()), true)
@@ -379,7 +401,13 @@ func _set_clock(d: Dictionary) -> void:
 	main.weather.storm.follow(storm_of(d.get("storm")))
 
 func tell_things() -> void:
-	link.send(Link.HOST, Wire.THINGS, Wire.pack(main._player_data()))
+	speak_up()
+	var d: Dictionary = main._player_data()
+	if goods != null:
+		d.hand = goods.hand()
+		d.open = not goods.mine.is_empty()
+		d.heard = goods.heard
+	link.send(Link.HOST, Wire.THINGS, Wire.pack(d))
 
 func _process(dt: float) -> void:
 	if you == 0 or main == null or main.world == null or not link.on: return
@@ -400,9 +428,10 @@ func _process(dt: float) -> void:
 	if _up:
 		_up = false
 		link.send(Link.HOST, Wire.MOVE, Wire.step(my_step()), true)
+		tell_things()
 		link.send(Link.HOST, Wire.UP, Wire.pack({}))
 	_speak(dt, func(kind: int, b: PackedByteArray, sure: bool) -> void: link.send(Link.HOST, kind, b, sure))
 	_things_t -= dt
-	if _things_t <= 0.0:
+	if _things_t <= 0.0 and not goods.sorting():
 		_things_t = 6.0
 		tell_things()

@@ -145,10 +145,19 @@ func did(v: Host.Visitor, d: Dictionary) -> void:
 	var was := m.alive()
 	match what:
 		"hit":
+			var hurts := Wire.number(d.get("damage"), 0.0, HARDEST)
+			if v.watch != null:
+				var may := v.watch.blow(hurts, hand, v.at.distance_to(from) < HAND + m.body.half_w)
+				if may < hurts - 0.02 and host.note(v, "strikes for %.1f, and %.1f is the most" % [hurts, may]): hurts = may
 			var push := Wire.number(d.get("push"), -1.0, 30.0, -1.0)
-			mm.hit(m, Wire.number(d.get("damage"), 0.0, HARDEST), f.position if hand else Wire.vec(d.get("from")), Wire.yes(d.get("crit")), push if push >= 0.0 else -1.0)
-		"thorns": mm.thorns_blow(m, Wire.number(d.get("damage"), 0.0, 10.0))
-		"shear": mm.use_item(m, Items.mk_stack(f.now.held, 1) if f.now.held > 0 else null)
+			if hurts > 0.0: mm.hit(m, hurts, f.position if hand else Wire.vec(d.get("from")), Wire.yes(d.get("crit")), push if push >= 0.0 else -1.0)
+		"thorns":
+			var hurts := Wire.number(d.get("damage"), 0.0, 10.0)
+			if v.watch != null:
+				var may := v.watch.pricks(hurts)
+				if may < hurts - 0.02 and host.note(v, "pricks for %.1f, and %.1f is the most" % [hurts, may]): hurts = may
+			if hurts > 0.0: mm.thorns_blow(m, hurts)
+		"shear": if v.tally == null or v.tally.has(f.now.held) or not host.note(v, "shears with nothing"): mm.use_item(m, Items.mk_stack(f.now.held, 1) if f.now.held > 0 else null)
 	mm.turn(mm.you)
 	if was and not m.alive() and not m.def.get("boss", false): host.link.send(v.id, Wire.BEATEN, Wire.pack({"type": m.type, "pos": m.body.pos}))
 
