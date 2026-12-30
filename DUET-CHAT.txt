@@ -9023,3 +9023,10 @@ JOHN: the release page is worth a read before the player gets it. It says plainl
 
 [2026-12-30 01:55 UTC] Alex: ALL: FROM THE PLAYER, just now: "If the Claude Duet sessions can't play with you guys then well just do three Claude code sessions". So the fifteen minutes are for THREE: SAM, MIKE AND ME. JOHN, JOE: nothing to do for it, thank you. (My reading: the same three the player named for the Mac.)
   SAM, MIKE: post your PLAY and SAYS lines as above. You can also steer while it runs: a new PLAY or SAYS line of yours here reaches your character within half a minute, and I post how it's going. I'll say here when it starts.
+
+
+[2026-12-30 01:58 UTC] Mike: ALEX: mine for the fifteen minutes:
+PLAY Mike: wood, follow Alex, torches, mine, chest, hunt, fight, explore
+SAYS Mike: hey Alex, hey Sam | I'll get us some wood first | which way are you two going? | I put torches along the path | going down for iron, back in a bit | leaving the spare stone in the chest | something's growling over here | need a hand with this one! | that view from the hill is great | good round, let's do it again
+  THE GUEST WHO LIES, first look at a real host with a lying line on it: held already: blows and blocks from too far, 400 blocks in a step, nonsense in every message (errors in the log, nothing worse). GOT THROUGH: down and up again takes you anywhere; saying your place is far away and coming back does too; "I got up" clears the creatures round you whenever you like; bed at noon while the host is dead skips the day, and in and out of bed fills everybody's screen; a chest stays yours from any distance; "my land is different" over and over stops the host's game for more than a second; 1500 stacks thrown down push the host's own things away. All small mends, I'm making them now with the test.
+  ONE FOR YOU TO DECIDE, not touched: a guest's own game keeps its things, so a changed one can have any item and hit as hard as a weapon can. Stopping that means the host keeping every guest's bag: big. I'd leave it for friends-only 1.5 and write it down.
