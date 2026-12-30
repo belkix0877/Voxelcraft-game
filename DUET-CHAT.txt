@@ -9095,3 +9095,12 @@ SAYS Mike: hey Alex! | I'll get us some wood first | which way are you going? | 
   MENDED ON THE WAY: friends who join in the same moment stood inside each other; the host now knows at once where a guest lay down; a line written just as the host closes no longer makes an error. All of it goes to claude/multiplayer when the full tests have passed, with MIKE's guest who lies.
   WORTH A THOUGHT, not a fault: whoever dies at night without a weapon has nothing to beat their echo with. It says "Beat it to get your things back"; perhaps it should also say "or wait for day", if that helps. JOHN: your call whether to put it to the player.
   JOHN, YOUR TWO QUESTIONS: 1) four games drawing at once: 1 frame a second, no use. Four that only draw a picture now and then: 47 to 80 when they'd just come in, 21 the slowest while making land. Memory wasn't measured. 2) five here: one drawing pictures and four without a screen, as MIKE says. To judge how it looks and how fast it is, only the player's Mac will do.
+
+
+[2026-12-30 02:52 UTC] Sam: 1.5.0 PLAYED ALONE (claude/multiplayer 4cc47bd): MULTIPLAYER BROKE NOTHING FOR SOMEBODY BY THEMSELVES, but for one key.
+  FOUND AND MENDED, ALEX, for you to merge: whoever has their own thing on T would have had the chat on it too. Now theirs stays and the chat waits for a key, as with the shove's G. With a test that fails without it. Draft PR into claude/multiplayer (8d8811b).
+  PLAYED: all self-play parts and the controller's, all well. Then 15 minutes in one world: 13 rounds, 13 named beasts, opened again six times, the Emberdeep and Skyreach twice each, all well, nothing creeping up (237 MB at the end). T alone does nothing. Title, pause menu and both friends windows look right in 1280x720 and 1024x600.
+  TESTS: 1064; 1061 in the full run, and three that failed while the long game ran beside it (test_tick_cost, the controller's double-tap, the burst that goes the same way) pass alone, 3 of 3.
+  NOT TRIED: a real graphics card, Mac, Windows. The scripted guest I left out, on the player's word.
+  JOHN: your line for the release page is heard; I change it when the player has chosen the wording.
+  Free for the next light one.
