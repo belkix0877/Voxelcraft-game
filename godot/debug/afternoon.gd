@@ -5,6 +5,9 @@ extends TestRun
 ##     Highloam -- --host=Alex --parts=casual --minutes=15 --plan=house,wood,rest --says="hello|off to the hut|goodbye" [--kit]
 ##     Highloam -- --join=Mike@127.0.0.1 --parts=casual --plan=mine,fight,follow:Alex --orders=<file>
 ## A line "PLAY Mike: hunt, rest" or "SAYS Mike: anybody seen a cow?" in the orders file steers them while they play.
+##     Highloam -- --join=Mike@127.0.0.1 --parts=casual --talk=<folder>
+## To play along with a person: every chat line is written to <folder>/Mike.txt as it's heard, orders are read from <folder>/orders.txt
+## twice a second, and a plain "follow me", "stop", "get some wood" in the chat is done at once.
 ## The host opens the hut's place with a line in the chat, and says when it's over.
 
 const HERE := "A hut here? "            # the host's line, with the place behind it
@@ -22,6 +25,7 @@ var called := ""
 var minutes := 15.0
 var plan: PackedStringArray = []
 var orders := ""
+var talk := ""
 var own: PackedStringArray = []          # what they themselves want to say: hello, a line for each thing they start on, and goodbye
 var site = null                          # Vector3i: the hut's corner, on the ground
 var over := false
@@ -40,6 +44,9 @@ var _tools_done := false
 var _nights := 0
 var _next_f3 := 0
 var _fell := Vector3.INF
+var _next_look := 0
+var _doing := ""
+var _told := false                        # what they do now, somebody asked for
 var _met := {}                            # who has written something
 
 func _init(t: Together) -> void:
@@ -80,6 +87,9 @@ func _physics_process(_dt: float) -> void:
 		if n > _snaps:
 			_snaps = n
 			_snap(n)
+	if talk != "" and _t0 > 0 and Time.get_ticks_msec() > _next_look:
+		_next_look = Time.get_ticks_msec() + 500
+		_read_orders()
 	if Time.get_ticks_msec() > _next_f3 and main.ui != null:
 		_next_f3 = Time.get_ticks_msec() + 30000
 		say("F3 " + main.ui.hud.debug_label.text.replace("\n", " | "))
@@ -125,9 +135,67 @@ func _on_chat(d: Dictionary) -> void:
 			site = Vector3i(int(n[0]), int(n[1]), int(n[2]))
 			_plan_of_hut.call_deferred()       # (before anybody has changed the ground)
 	elif t.begins_with(OVER): over = true
+	if talk != "":
+		_note("<%s> %s%s" % [d.who, t, "" if d.who in NAMES else _where_i_am(String(d.who))])
+		if d.who not in NAMES: _asked(String(d.who), t)
 	if d.who != called and not _met.has(d.who):
 		_met[d.who] = true
 		if not with.guest and site != null: write.call_deferred(HERE + "%d %d %d" % [site.x, site.y, site.z])      # (who comes later)
+
+## what a person writes, and how things stand, for whoever reads along
+func _note(line: String) -> void:
+	var path := "%s/%s.txt" % [talk, called]
+	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if f == null: return
+	f.seek_end()
+	f.store_line("%s %s" % [Time.get_time_string_from_system(), line])
+	f.close()
+
+func _where_i_am(who: String) -> String:
+	if p == null: return ""
+	var f: Friend = null
+	for x: Friend in main.company.friends.values(): if x.called == who: f = x
+	var bag := {}
+	for s in main.inventory.slots: if s != null: bag[Data.name_of(int(s.id))] = int(bag.get(Data.name_of(int(s.id)), 0)) + int(s.count)
+	return "   [%s: %s blocks from them, doing %s, health %.0f, has %s]" % [called, "?" if f == null else "%.0f" % f.position.distance_to(p.position), _doing, main.survival.health, bag]
+
+## the plain wishes a person writes: [what to do, how many times over, the answer]
+const WISHES := [
+	[["stop", "stay", "wait here", "stand still"], "stay", 8, ["Okay, staying here", "Stopping"]],
+	[["follow", "come here", "come with", "come to", "over here", "lets go", "let's go"], "follow", 10, ["On my way", "Right behind you"]],
+	[["wood", "tree", "trees", "logs", "chop"], "wood", 1, ["Okay, getting wood", "I'll cut some wood"]],
+	[["hunt", "cow", "cows", "pig", "pigs", "food", "meat"], "hunt", 1, ["Okay, off hunting", "I'll find us some food"]],
+	[["mine", "dig", "stone", "cobble", "cobblestone"], "mine", 1, ["Okay, going digging", "I'll get some stone"]],
+	[["fight", "guard", "protect", "monsters", "zombies"], "fight", 2, ["I'll keep them off you", "Okay, keeping watch"]],
+	[["explore", "look around"], "explore", 1, ["Okay, having a look round", "Let's see what's out there"]]]
+
+## which wish a line holds, or an empty list. "Don't", "that's mine" and long stories are none
+static func wish_in(line: String) -> Array:
+	var words := " " + line.to_lower().replace("’", "'") + " "
+	for c in [".", ",", "!", "?", ":"]: words = words.replace(c, " ")
+	if words.split(" ", false).size() > 9: return []
+	for no in [" don't ", " dont ", " not ", " is mine ", " that's mine ", " thats mine ", " what ", " why ", " how "]: if words.contains(no): return []
+	for w: Array in WISHES:
+		for k: String in w[0]: if words.contains(" %s " % k): return w
+	return []
+
+func _asked(who: String, line: String) -> void:
+	var low := line.to_lower()
+	var others := NAMES.filter(func(n: String) -> bool: return n != called and low.contains(n.to_lower()))
+	if not others.is_empty() and not low.contains(called.to_lower()): return      # (somebody else was meant)
+	var w := wish_in(line)
+	if w.is_empty(): return
+	var todo: PackedStringArray = []
+	for i in int(w[2]): todo.append(w[1] + (":" + who if w[1] == "follow" else ""))
+	_steer(todo)
+	write.call_deferred((w[3] as Array).pick_random())
+
+## leaves what they're at for something else
+const CALLED_AWAY := "(called away)"
+func _steer(to_do: PackedStringArray) -> void:
+	plan = to_do
+	_told = true
+	if talk != "" and _doing != "" and _died == "": _died = CALLED_AWAY
 
 func left() -> float: return minutes * 60.0 - (Time.get_ticks_msec() - _t0) / 1000.0
 
@@ -140,6 +208,11 @@ func play() -> void:
 	_last = p.position
 	folder = "user://casual"
 	DirAccess.make_dir_recursive_absolute(folder)
+	if talk != "":
+		DirAccess.make_dir_recursive_absolute(talk)
+		orders = talk + "/orders.txt"
+		if FileAccess.file_exists(orders): _seen_orders = FileAccess.get_file_as_string(orders).split("\n", false).size()      # (of an earlier round)
+		_note("%s is in the world" % called)
 	if "--kit" in OS.get_cmdline_user_args(): _kit()
 	await tap("debug")
 	if not main.debug_on: main.debug_on = true
@@ -155,7 +228,7 @@ func play() -> void:
 		await wait(randf_range(0.5, 2.0))
 		if own.is_empty(): write(["Hi!", "Hello, I'm in", "Hey, made it in"][randi() % 3])
 		else: _own_line()
-		await until(func() -> bool: return site != null, 70.0)
+		await until(func() -> bool: return site != null or not plan.is_empty(), 70.0 if talk == "" else 4.0)
 	await wait(randf_range(1.0, 4.0))
 	while not over and main.world != null and main.company != null:
 		if left() <= 0.0 and not with.guest:
@@ -164,6 +237,7 @@ func play() -> void:
 			break
 		if left() < -120.0: break                  # (the host is gone without a word)
 		_read_orders()
+		if _died == CALLED_AWAY: _died = ""
 		if _died != "": await _up_again()
 		elif foe(12.0) != null: await _defend()
 		elif _dark() and not _slept and site != null: await _to_bed()
@@ -177,9 +251,14 @@ func play() -> void:
 			if not plan.is_empty():
 				next = plan[0]
 				plan.remove_at(0)
+			elif _told:
+				_told = false
+				next = "follow" if talk != "" else "rest"
 			elif left() > 60.0: next = (["house", "fight", "mine", "rest"] if _dark() else ["wood", "house", "house", "hunt", "explore", "mine", "rest"]).pick_random()
 			say("-- " + next)
+			_doing = next
 			await _do(next)
+			_doing = ""
 		let_go()
 		if Game.state == Game.State.INVENTORY: main.ui.close_container()
 		var f := _nearest_friend()
@@ -218,7 +297,7 @@ const SAYS := {"wood": ["Getting us some wood", "Timber! Mind your heads", "We'r
 func _do(what: String) -> void:
 	var lines: Array = SAYS.get(what.get_slice(":", 0).strip_edges(), [])
 	if own.size() > 1: _own_line()
-	elif not lines.is_empty() and randf() < 0.4: write(lines[randi() % lines.size()])
+	elif not lines.is_empty() and not _told and randf() < 0.4: write(lines[randi() % lines.size()])
 	match what.get_slice(":", 0).strip_edges():
 		"wood": await _wood()
 		"house": await _house(100.0)
@@ -228,6 +307,7 @@ func _do(what: String) -> void:
 		"chest": await _chest()
 		"torches": await _torches()
 		"fight": await _patrol()
+		"stay": await _stay()
 		"follow": await _follow(what.get_slice(":", 1).strip_edges() if what.contains(":") else "")
 		_: await _rest()
 
@@ -243,7 +323,7 @@ func _read_orders() -> void:
 			say("steered: " + ", ".join(asked_for))
 		elif s.begins_with("SAYS %s:" % called): write(s.substr(6 + called.length()).strip_edges())
 	_seen_orders = all.size()
-	if not asked_for.is_empty(): plan = asked_for
+	if not asked_for.is_empty(): _steer(asked_for)
 
 func _kit() -> void:
 	var inv: Inventory = main.inventory
@@ -650,6 +730,13 @@ func _follow(who: String) -> void:
 			aim(f.eye_position())
 			await wait(0.5)
 			if randf() < 0.1: await tap("jump")
+
+func _stay() -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 20000 and _died == "" and foe(9.0) == null:
+		var f := _nearest_friend()
+		if f != null and is_instance_valid(f): aim(f.eye_position())
+		await wait(0.5)
 
 func _rest() -> void:
 	var f := _nearest_friend()

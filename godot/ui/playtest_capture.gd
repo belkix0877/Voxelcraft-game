@@ -1,14 +1,14 @@
 class_name PlaytestCapture
 extends Node
 ## Playtest builds only (exported with the "playtest" feature: tools/godot_export.sh with PLAYTEST=1): while a world
-## is open, saves a screenshot of the game every 10 seconds (HUD and menus included) to the player's
+## is open, saves a screenshot of the game every second (HUD and menus included) to the player's
 ## game's folder, under playtest_shots/<date>_<world>/, with a shots.log line per picture: the time, where
 ## the player stood, the frame rate and the graphics preset, and contact sheets (sheet_01.jpg, ...) small enough to
 ## send in one go. Nothing is taken in the game menu. A small "REC" mark in the corner shows it's on.
 ## Normal builds never create this node (main.gd checks OS.has_feature("playtest")).
 
-const INTERVAL := 10.0
-const KEEP := 1500          # oldest pictures in the session folder go beyond this (about 4 hours of play)
+const INTERVAL := 1.0
+const KEEP := 60            # a minute of play: older pictures go, and the contact sheets before the last one
 const MAX_WIDTH := 1600     # larger windows are scaled down so a picture stays around 150-300 KB
 const TILE_W := 240         # contact sheets (sheet_01.jpg, ...): SHEET_COLS x SHEET_ROWS small pictures each, a few
 const SHEET_COLS := 8       # hundred KB, so a whole session fits in one message; number and time in each corner
@@ -401,7 +401,7 @@ func _ready() -> void:
 	_label.offset_top = 4
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_label)
-	Events.emit_event("toast", {"text": "Playtest build: a screenshot every 10 s goes to " + ProjectSettings.globalize_path(folder)})
+	Events.emit_event("toast", {"text": "Playtest build: a screenshot every second (the last minute is kept) goes to " + ProjectSettings.globalize_path(folder)})
 
 func _process(dt: float) -> void:
 	var now := Time.get_ticks_usec()
@@ -451,6 +451,8 @@ func _done(line: String) -> void:
 	_log(line.strip_edges())
 	if _n > KEEP:
 		DirAccess.remove_absolute("%s/%s" % [folder, shot_name(_n - KEEP)])
+	if _sheet_no > 2 and FileAccess.file_exists("%s/sheet_%02d.jpg" % [folder, _sheet_no - 2]):
+		DirAccess.remove_absolute("%s/sheet_%02d.jpg" % [folder, _sheet_no - 2])
 
 ## the window going behind and coming back, for freezes that are macOS holding a covered window
 func _notification(what: int) -> void:

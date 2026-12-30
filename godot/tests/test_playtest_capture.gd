@@ -225,3 +225,34 @@ func test_the_hill_at_night_key() -> String:
 	m.player.free()
 	world.free()
 	return err
+
+## what a person writes in the chat and what the players along take it for (debug/afternoon.gd)
+func test_wishes_in_the_chat() -> String:
+	for c: Array in [["follow me", "follow"], ["Mike, get some wood!", "wood"], ["can you guys mine some stone?", "mine"], ["alex stop", "stay"], ["come here", "follow"], ["let's go", "follow"],
+			["hello", ""], ["can you guys read this?", ""], ["don't follow me", ""], ["that's mine", ""], ["what are you two doing with all of that wood", ""], ["how do I mine", ""]]:
+		var w := Afternoon.wish_in(c[0])
+		var got: String = "" if w.is_empty() else w[1]
+		if got != c[1]: return "'%s' is taken for '%s'" % [c[0], got]
+	return ""
+
+## only the last minute of play stays on the disk
+func test_old_pictures_go() -> String:
+	var cap := PlaytestCapture.new()
+	cap.folder = "user://test_minute"
+	DirAccess.make_dir_recursive_absolute(cap.folder)
+	for i in 200:
+		cap._n = i + 1
+		for name: String in [PlaytestCapture.shot_name(i + 1), "sheet_%02d.jpg" % (i / 48 + 1)]:
+			var f := FileAccess.open(cap.folder + "/" + name, FileAccess.WRITE)
+			f.store_string("x")
+			f.close()
+		cap._sheet_no = i / 48 + 1
+		cap._done("line")
+	var there := DirAccess.get_files_at(cap.folder)
+	for f in there: DirAccess.remove_absolute(cap.folder + "/" + f)
+	DirAccess.remove_absolute(cap.folder)
+	cap.free()
+	var shots := Array(there).filter(func(f: String) -> bool: return f.begins_with("shot_"))
+	if shots.size() != 60 or not "shot_0141.jpg" in shots or not "shot_0200.jpg" in shots: return "%d pictures are left" % shots.size()
+	if Array(there).filter(func(f: String) -> bool: return f.begins_with("sheet_")) != ["sheet_04.jpg", "sheet_05.jpg"]: return "sheets left: %s" % there
+	return "" if "shots.log" in there else "the log is gone"

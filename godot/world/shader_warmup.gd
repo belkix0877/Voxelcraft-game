@@ -81,7 +81,7 @@ func gather(n: Node) -> void:
 		var mi := n as MeshInstance3D
 		_add_geometry(mi, Kind.SPATIAL)
 		if mi.mesh != null:
-			for s in mi.mesh.get_surface_count():
+			for s in mini(mi.mesh.get_surface_count(), mi.get_surface_override_material_count()):      # (a mesh just rebuilt can have more)
 				_add(mi.get_surface_override_material(s), Kind.SPATIAL)
 			_add_mesh(mi.mesh, Kind.SPATIAL)
 	elif n is GeometryInstance3D:

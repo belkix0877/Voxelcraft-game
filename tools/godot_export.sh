@@ -4,7 +4,7 @@
 #   dist/Highloam-<version>-mac.zip       (Highloam.app, ad-hoc signed + README)
 # usage: tools/godot_export.sh [path/to/godot]   (needs the 4.3 export templates installed)
 # PLAYTEST=1 builds Highloam-<version>-playtest-*.zip instead: the same game with the "playtest" feature, which
-# saves a screenshot every 10 s while a world is open (godot/ui/playtest_capture.gd), and adds PLAYTEST-SCREENSHOTS.txt
+# saves a screenshot every second while a world is open (godot/ui/playtest_capture.gd), and adds PLAYTEST-SCREENSHOTS.txt
 # and PLAYTEST-GUIDE.txt (what to try in this build: rewrite it for each test build). Release builds (no PLAYTEST)
 # never have the capture or those files; the script stops if either would slip in.
 set -euo pipefail
@@ -50,7 +50,7 @@ if [ "${PLAYTEST:-0}" = "1" ]; then
 	cp godot/export_presets.cfg godot/export_presets.cfg.keep
 	trap 'mv -f godot/export_presets.cfg.keep godot/export_presets.cfg' EXIT
 	sed -i.bak 's/^custom_features=""/custom_features="playtest"/' godot/export_presets.cfg && rm -f godot/export_presets.cfg.bak
-	echo "playtest build: screenshots every 10 s"
+	echo "playtest build: a screenshot every second"
 elif grep -q '^custom_features=".*playtest' godot/export_presets.cfg; then
 	# a release build must never carry the screenshot capture (a playtest run that was cut off can leave it set)
 	echo "export_presets.cfg still has the playtest feature: restore it (git checkout godot/export_presets.cfg)" >&2

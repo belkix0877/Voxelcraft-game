@@ -850,6 +850,7 @@ func _part_casual() -> void:
 	if asked("--minutes=") != "": a.minutes = float(asked("--minutes="))
 	a.plan = asked("--plan=").split(",", false)
 	a.orders = asked("--orders=")
+	a.talk = asked("--talk=")
 	for l in asked("--says=").split("|", false): a.own.append(l.strip_edges())
 	add_child(a)
 	await a.play()
