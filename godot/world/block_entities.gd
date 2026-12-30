@@ -9,6 +9,7 @@ var world: VoxelWorld
 var furnaces := {}     # Vector3i -> Crafting.new_furnace() dictionary
 var chests := {}       # Vector3i -> {"slots": Array[27]}
 var _tick_t := 0.0
+var lent := {}         # a friend looks into it (net/goods.gd): meanwhile their game keeps it burning
 
 func setup(w: VoxelWorld) -> void:
 	world = w
@@ -75,12 +76,13 @@ func _physics_process(dt: float) -> void:
 		var f: Dictionary = furnaces[p]
 		if not world.is_ready_at(p.x, p.z):
 			# its chunk is unloaded: the time away is made up when you come back (up to 20 minutes)
-			f["away"] = minf(float(f.get("away", 0.0)) + step, AWAY_MAX)
+			f["away"] = 0.0 if lent.has(p) else minf(float(f.get("away", 0.0)) + step, AWAY_MAX)
 			continue
 		var id := world.get_block(p.x, p.y, p.z)
 		if not is_furnace(id):
 			furnaces.erase(p)   # the block was replaced while its chunk was away
 			continue
+		if lent.has(p): continue
 		var away := float(f.get("away", 0.0))
 		if away > 0.0:
 			f.erase("away")

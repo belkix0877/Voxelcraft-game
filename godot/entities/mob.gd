@@ -115,6 +115,9 @@ var _since := 0
 var _acc := 0.0
 var _rest_n := 0
 var trod := Vector3i(0, -99, 0)     # the block it last stood on (world/trails.gd)
+var net := 0                    # its number, for friends in this world (net/herd.gd)
+var guided := -1.0              # in a friend's world: seconds between two words from the host about where it is. It doesn't think
+var _word := 0.0                # and since the last one
 var _prev := Vector3.ZERO       # body position at the previous tick (render interpolation)
 var _anim_skip := 0
 var _anim_dt := 0.0
@@ -815,10 +818,13 @@ func _perf__process(dt: float) -> void:
 	var f := 1.0
 	if Game.simulating():
 		f = (float(_since) + Engine.get_physics_interpolation_fraction()) / float(tick_every)
+	if guided >= 0.0:
+		_word += dt
+		f = _word / maxf(guided, 0.01)
 	position = _prev.lerp(body.pos, minf(f, 1.0))
 	# far away creatures animate at a lower rate
 	_anim_dt += dt
-	if Game.state == Game.State.PAUSED:
+	if Game.halted():
 		_anim_dt = 0.0           # behind the pause menu they hold still, like the rest of the world
 		return
 	_anim_skip -= 1

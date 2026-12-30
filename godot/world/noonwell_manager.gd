@@ -20,6 +20,8 @@ var glass: Noonglass
 var well := {}                   # the one you're near
 var wake := 0.0                  # 0 .. 1
 var _t := 0.0
+var folk: Everybody = null            # you, and friends in this world
+var watching := false            # in a friend's world: its light is shown here, its door is the host's to open
 var _slide := 0.0
 var _lit := false
 var _by_moon := false            # what lies on the stone now is the moon's
@@ -67,6 +69,7 @@ static func _box(half: float, y0: float, slices: int) -> ArrayMesh:
 
 func setup(m: Node) -> void:
 	main = m
+	folk = Everybody.new(m)
 	glass = Noonglass.new()
 	add_child(glass)
 	glass.setup(m)
@@ -91,10 +94,19 @@ func _process(dt: float) -> void:
 	_t -= dt
 	if _t <= 0.0:
 		_t = TICK
-		_look(main.player.global_position)
+		_look(_visitor())
 	if well.is_empty(): return
 	_draw()
-	if Game.simulating(): _door(dt)
+	if Game.simulating() and not watching: _door(dt)
+
+
+## where the light has to be looked after: where you are, unless only a friend is near a well
+func _visitor() -> Vector3:
+	var gen: WorldGen = main.world.gen
+	if not folk.others.is_empty() and gen != null and gen.gen_version >= 4 and gen.structures != null:
+		for who: Player in folk.all():
+			if not gen.structures.noonwells.nearest(who.position.x, who.position.z, NEAR).is_empty(): return who.position
+	return main.player.position
 
 
 func _look(p: Vector3) -> void:
@@ -191,7 +203,7 @@ func _door(dt: float) -> void:
 			if gone % 2 == 1: Events.emit_event("vfx_burst", {"pos": Vector3(q) + Vector3(0.5, 0.5, 0.5), "tile": Blocks.tex[Blocks.BARROW_SEAL * 4], "n": 6})
 		if gone == 0: continue
 		Events.emit_event("sfx", {"name": "boom", "vol": 0.55 + 0.15 * k, "pos": position + Vector3(-Noonwells.HALF - 1 - k, 1, 0)})
-		if k == 0: Events.emit_event("toast", {"text": "Moonlight lies on the stones, and the wall gives way." if _by_moon else "The sun lies on the stone, and the wall gives way."})
+		if k == 0: folk.tell_near(position, 40.0, "Moonlight lies on the stones, and the wall gives way." if _by_moon else "The sun lies on the stone, and the wall gives way.")
 		if k == 2: main.call_deferred("save_game")
 		return
 	wake = 0.99                          # done: let the glow go out

@@ -19,6 +19,8 @@ const SIZE_ITEM := 0.38
 var world: VoxelWorld
 var player: Player
 var inv: Inventory
+var ask := Callable()            # in a friend's world: (drop, room) asks the host for it, and (stack, pos, vel, delay) lays one down
+var lay := Callable()
 var sim = null                   # WorldSim: currents carry drops along
 var drops: Array = []            # each: {stack, body: VoxelBody, node: Node3D, mesh: MeshInstance3D, age, delay, light_t, seed}
 var _meshes := {}                # id -> Mesh (cached per item)
@@ -72,7 +74,8 @@ func _light(d: Dictionary) -> Vector2:
 func _on_spawn_drop(d: Dictionary) -> void:
 	var s: Dictionary = d.stack if d.get("stack") is Dictionary else Items.mk_stack(int(d.id), int(d.get("count", 1)), int(d.get("dur", -1)))
 	var v: Vector3 = d.get("vel", Vector3(randf_range(-1.5, 1.5), 3.0, randf_range(-1.5, 1.5)))
-	spawn(s, d.pos, v, float(d.get("delay", 0.4)))
+	if lay.is_valid(): lay.call(s, d.pos, v, float(d.get("delay", 0.4)))
+	else: spawn(s, d.pos, v, float(d.get("delay", 0.4)))
 
 ## throws a stack from the player's eyes in the look direction
 func _on_drop_stack(d: Dictionary) -> void:
@@ -81,7 +84,9 @@ func _on_drop_stack(d: Dictionary) -> void:
 		return
 	var dir := player.look_dir()
 	var from := player.eye_position() - Vector3(0, 0.3, 0) + dir * 0.3
-	spawn((s as Dictionary).duplicate(), from, dir * 5.5 + Vector3(0, 1.8, 0) + player.vel * 0.5, 1.5)
+	var v := dir * 5.5 + Vector3(0, 1.8, 0) + player.vel * 0.5
+	if lay.is_valid(): lay.call((s as Dictionary).duplicate(), from, v, 1.5)
+	else: spawn((s as Dictionary).duplicate(), from, v, 1.5)
 	Events.emit_event("sfx", {"name": "throw", "vol": 0.6})
 
 func spawn(stack: Dictionary, pos: Vector3, vel := Vector3.ZERO, delay := 0.4) -> void:
@@ -151,7 +156,7 @@ func _perf__physics_process(dt: float) -> void:
 		var d: Dictionary = drops[i]
 		d.age += dt
 		d.delay -= dt
-		if (d.age > LIFETIME and not _keeps(d)) or d.body.pos.y < 0.5:
+		if ((d.age > LIFETIME and not _keeps(d)) or d.body.pos.y < 0.5) and not ask.is_valid():
 			_remove(i)   # too old, or fell off a Skyreach island (the world's floor is at y = 0)
 			i -= 1
 			continue
@@ -172,6 +177,10 @@ func _perf__physics_process(dt: float) -> void:
 				# drift toward the player, ignoring blocks for the last stretch
 				b.vel = b.vel.lerp(to_player.normalized() * 9.0, 1.0 - exp(-12.0 * dt))
 				b.pos += b.vel * dt
+				if ask.is_valid():
+					ask.call(d, inv.room(int(d.stack.id)))
+					i -= 1
+					continue
 				if dist < COLLECT_RADIUS:
 					_collect(i)
 					i -= 1
@@ -195,7 +204,7 @@ func _perf__physics_process(dt: float) -> void:
 					if (not b.in_liquid or not Items.floats(int(d.stack.id))) and absf(b.vel.x) + absf(b.vel.z) < 0.01:
 						b.vel = Vector3.ZERO
 						d.nap = NAP if b.pos == d.lay else 1 + randi() % NAP      # (not all of them in the same tick)
-				if b.liquid_id == Blocks.LAVA and d.age > 0.5 and not _keeps(d):
+				if b.liquid_id == Blocks.LAVA and d.age > 0.5 and not _keeps(d) and not ask.is_valid():
 					Events.emit_event("sfx", {"name": "fizz", "pos": b.pos})
 					_remove(i)
 					i -= 1
@@ -261,7 +270,7 @@ func _try_merge(i: int, same: Array) -> void:
 	var s: Dictionary = d.stack
 	var id := int(s.id)
 	var mx := Items.max_stack(id)
-	if mx <= 1 or s.has("dur") or int(s.count) >= mx:
+	if ask.is_valid() or mx <= 1 or s.has("dur") or int(s.count) >= mx:
 		return
 	for o: Dictionary in same:
 		if is_same(o, d): return

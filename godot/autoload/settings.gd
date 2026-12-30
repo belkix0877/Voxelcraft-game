@@ -4,6 +4,7 @@ extends Node
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
+	"friend_name": "", "friend_address": "",          # playing together: what you're called there, and whom you joined last
 	# graphics
 	"preset": "medium", "render_distance": 8, "far_terrain": "near", "sim_distance": 5, "fov": 75.0, "vsync": true, "fps_cap": 0,
 	"shadows": "low", "ssao": false, "glow": true, "fog": true, "render_scale": 1.0, "smooth_lighting": true,
@@ -41,6 +42,7 @@ const DEFAULTS := {
 	"compass": true, "minimap": true, "minimap_size": "medium", "minimap_rotate": false, "minimap_zoom": 2.0,
 	# gameplay
 	"auto_collect": true,
+	"chat_filter": true,  # blocked words in chat are starred out, both in what you read and in what you type (net/names.gd)
 	"slow_strike": false,  # fishing: more time to lift the line once a fish has the bait
 }
 ## quality presets: render distance, shadows and effects
@@ -59,7 +61,7 @@ const ACTIONS := [
 	["attack", "Break / attack", "mouse:1"], ["use", "Place / use", "mouse:2"], ["pick", "Pick block", "mouse:3"],
 	["inventory", "Inventory", "E"], ["drop", "Drop item", "Q"], ["perspective", "Change view", "F5"],
 	["reload", "Reload gun / let the bow down", "R"], ["inspect", "Inspect gun", "V"], ["strike", "Shove with a gun", "G"],
-	["map", "Map", "M"], ["journal", "Field journal", "J"], ["waypoint", "Add a waypoint here", "B"], ["minimap_zoom_in", "Minimap zoom in", "Equal"], ["minimap_zoom_out", "Minimap zoom out", "Minus"],
+	["chat", "Write to your friends", "T"], ["map", "Map", "M"], ["journal", "Field journal", "J"], ["waypoint", "Add a waypoint here", "B"], ["minimap_zoom_in", "Minimap zoom in", "Equal"], ["minimap_zoom_out", "Minimap zoom out", "Minus"],
 	["hide_hud", "Hide interface", "F1"], ["screenshot", "Screenshot", "F2"], ["debug", "Debug info", "F3"], ["fly", "Toggle flying (creative)", "F"],
 	["hotbar_1", "Hotbar 1", "1"], ["hotbar_2", "Hotbar 2", "2"], ["hotbar_3", "Hotbar 3", "3"], ["hotbar_4", "Hotbar 4", "4"], ["hotbar_5", "Hotbar 5", "5"],
 	["hotbar_6", "Hotbar 6", "6"], ["hotbar_7", "Hotbar 7", "7"], ["hotbar_8", "Hotbar 8", "8"], ["hotbar_9", "Hotbar 9", "9"],

@@ -116,7 +116,11 @@ func _physics_process(dt: float) -> void:
 	var ph := w.get_block(floori(p.position.x), floori(p.position.y + 1.4), floori(p.position.z))
 	var pid := pf if Dims.is_portal(pf) else (ph if Dims.is_portal(ph) else 0)
 	cooldown -= dt
-	if pid != 0:
+	if pid != 0 and (Game.together or Game.visiting()):
+		if in_portal == 0.0: Events.emit_event("toast", {"text": "The way stays shut while friends share this world: it can't take you all through yet.", "key": "portal"})
+		in_portal = minf(in_portal + dt, PORTAL_TIME * 0.3)
+		portal_fx = pid
+	elif pid != 0:
 		in_portal += dt
 		portal_fx = pid
 		if in_portal > (PORTAL_TIME_CREATIVE if p.creative else PORTAL_TIME) and cooldown <= 0.0:

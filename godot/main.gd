@@ -59,6 +59,8 @@ var contact: ContactShade = null      # corners and the foot of things a little 
 var shafts: LightShafts = null       # sunlight between the trees (Settings "light_shafts")
 var meadow: Meadow = null           # blades of grass round the player (Settings "meadow")
 var save: WorldSave
+var company: Company = null          # friends in the same world: net/host.gd when it's yours, net/guest.gd when it's theirs
+var joining: Guest = null            # on the way into somebody's world
 var valley: MenuValley = null       # the main menu's own little world, while it shows (then there is no player)
 var _autosave_t := AUTOSAVE_SECONDS
 ## 3D resolution = render scale × high-DPI factor × dynamic factor
@@ -87,6 +89,7 @@ func _ready() -> void:
 	Events.on("setting_changed", _on_setting_changed)
 	Events.on("state_changed", _on_state_changed)
 	Events.on("sleep_requested", _on_sleep)
+	Events.on("company_lost", _on_company_lost)
 	SaveRoom.keep()
 	_apply_all_settings()
 	# Highloam -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
@@ -98,6 +101,9 @@ func _ready() -> void:
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
+	elif Together.requested():
+		_bench = Together.new(self)          # playtest builds only: hosts or joins from the command line (debug/together.gd)
+		add_child(_bench)
 	elif TestRun.requested():
 		_bench = TestRun.new(self)           # playtest builds only: the game plays itself (debug/test_run.gd)
 		add_child(_bench)
@@ -127,6 +133,9 @@ func _fit_window_to_dpi() -> void:
 # ── world lifecycle ──
 func _start_world(info: Dictionary) -> void:
 	_close_world()
+	var guest: Guest = joining if info.has("visit") else null
+	company = guest
+	joining = null
 	Game.world_info = info        # the land and the folder it is saved in are always the same world's
 	# each world starts at full resolution: a scale lowered in the last one would otherwise carry over
 	_dyn_scale = 1.0
@@ -135,12 +144,13 @@ func _start_world(info: Dictionary) -> void:
 	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Shaping the land…"})
 	_build_sky()
 	WorldSave.open(Game.world_dir())
-	save = WorldSave.new(Game.world_dir())
+	save = guest.land if guest != null else WorldSave.new(Game.world_dir())
 	_unsaved = false
 	_ignored_ms = -IGNORED_FOR
 	_saved_ms = Time.get_ticks_msec()
 	world = VoxelWorld.new(int(info.seed), int(info.get("gen", 1)))
 	world.save = save
+	if guest != null: guest.settle(world)
 	_build_land()
 	player = Player.new()
 	player.world = world
@@ -174,9 +184,10 @@ func _start_world(info: Dictionary) -> void:
 	felling.survival = survival; felling.sim = sim; sim.felling = felling; interaction.felling = felling; felling.hands = interaction
 	weapons = Weapons.new()
 	add_child(weapons)
-	barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
-	add_child(barrows)
-	barrows.setup(self)
+	if guest == null:
+		barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
+		add_child(barrows)
+		barrows.setup(self)
 	hollows = HollowManager.new()
 	add_child(hollows)
 	water_gear = WaterGear.new()
@@ -186,9 +197,13 @@ func _start_world(info: Dictionary) -> void:
 	noonwells = NoonwellManager.new()
 	add_child(noonwells)
 	noonwells.setup(self)
-	traps = Traps.new()
-	add_child(traps)
-	traps.setup(self)
+	if guest != null:
+		hollows.watching = true
+		noonwells.watching = true
+	else:
+		traps = Traps.new()
+		add_child(traps)
+		traps.setup(self)
 	graphics_change = GraphicsChange.new()
 	add_child(graphics_change)
 	graphics_change.setup(self)
@@ -262,7 +277,7 @@ func _start_world(info: Dictionary) -> void:
 	dims = Dimensions.new()
 	add_child(dims)
 	dims.begin(self, info)
-	if mobs != null:
+	if mobs != null and guest == null:
 		echo = EchoManager.new()
 		add_child(echo)
 		echo.setup(self)
@@ -271,9 +286,11 @@ func _start_world(info: Dictionary) -> void:
 		beasts.setup(self)
 		mobs.beasts = beasts; mobs.fishes = fishes
 		fishes.beasts = beasts
-	progression = Progression.new()
-	add_child(progression)
-	progression.setup(self)
+	if guest == null:
+		progression = Progression.new()
+		add_child(progression)
+		progression.setup(self)
+	else: _only_visit()
 	nav = Navigation.new()
 	add_child(nav)
 	nav.setup(self)
@@ -291,6 +308,7 @@ func _start_world(info: Dictionary) -> void:
 	var pd = save.load_json("player.json")
 	if pd is Dictionary:
 		_load_player(pd)
+		if guest != null and player.creative and not pd.has("inventory"): interaction.give_creative_palette()
 	else:
 		var spawn := world.gen.find_spawn()
 		player.spawn_at(spawn)
@@ -339,6 +357,18 @@ func _start_world(info: Dictionary) -> void:
 	survival.send_vitals(true)
 	Events.emit_event("hud_info", {"world": info.get("name", ""), "day": day})
 	Events.emit_event("toast", {"text": "Creative mode" if player.creative else "Survival"})
+	if guest == null: _open_if_asked()
+
+## a friend's world: what happens in it happens in the host's game, and here only what that says
+func _only_visit() -> void:
+	sim.runs = false
+	mobs.runs = false
+	weather.runs = false
+	block_entities.set_physics_process(false)
+	dims.set_physics_process(false)      # (what's left of it: the bar of a boss near you)
+	interaction.felling = null
+	weather.fire.guided = true
+	company.ready_to_play()
 
 ## the land itself, at the player's settings: the same for a world you play and for the valley behind the main menu
 func _build_land() -> void:
@@ -420,6 +450,10 @@ func _close_world() -> void:
 	if world == null:
 		return
 	save_game()
+	if company != null:
+		company.stop()
+		company.queue_free()
+		company = null
 	_wake_up()
 	if nav != null:
 		nav.shutdown()
@@ -490,7 +524,16 @@ func save_game() -> bool:
 
 ## returns how many chunks there were. WorldSave.failed: it didn't fit, and nothing has changed on the disk
 func _write_all() -> int:
+	if Game.visiting():                     # (what you carry is the host's to keep; your map and journal of it are yours)
+		if company is Guest: company.tell_things()
+		DirAccess.make_dir_recursive_absolute(Game.world_dir())
+		WorldSave.begin(Game.world_dir())
+		if nav != null: nav.save()
+		if journal != null: journal.save()
+		WorldSave.commit()
+		return 0
 	WorldSave.begin(Game.world_dir())
+	if company is Host: save.save_json("guests.json", company.book)
 	if dims != null:
 		dims.before_save()
 	_save_world_info()
@@ -527,7 +570,7 @@ func _ask_low(go: Callable, back := Callable()) -> bool:
 
 ## before a world opens that a newer Highloam has saved: what this version doesn't know turns to air, and it's saved like that
 func _ask_newer(info: Dictionary, go: Callable, back: Callable) -> void:
-	var by := String(info.get("app", ""))
+	var by := Game.saved_by(info)
 	ui.confirm("%s was last played in a newer Highloam%s. This is %s.\n\nIf you open it here, anything this version doesn't know will be lost for good, and new land may not match the old. To keep it safe, go back and copy the world's folder first." % [
 		String(info.get("name", "This world")), " (%s)" % by if Game.version_above(by, Game.app_version()) else "", Game.app_version()],
 		"Open anyway", go, true, back, "Back")
@@ -643,10 +686,23 @@ func _on_sleep(d: Dictionary) -> void:
 	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. Something is prowling close by: nobody could sleep.", "kind": "warn"})
 		return
+	if company != null and Game.together:
+		company.to_bed()                 # (the night goes by when everybody lies in one)
+		return
+	night_passes(night_ahead())
+
+## the morning you'd wake up on, were you to sleep now
+func night_ahead() -> Dictionary:
+	var wakes := _wakes_at()
+	return {"day": day + int(time_of_day >= wakes), "wakes": wakes}      # (to bed before sunrise: it's this one)
+
+func night_passes(ahead: Dictionary) -> void:
+	if _sleeping: return
+	var morning := int(ahead.day)
+	var wakes := float(ahead.wakes)
 	_sleeping = true
 	_night += 1
 	var mine := _night
-	var morning := day + int(time_of_day >= wakes)      # (to bed before sunrise: it's this one)
 	Events.emit_event("hud_fade", {"on": true, "seconds": 1.2})
 	await get_tree().create_timer(2.6).timeout
 	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
@@ -680,6 +736,62 @@ func _on_play_world(d: Dictionary) -> void:
 		return
 	_start_world(d.info)
 
+# ── playing together (net/, docs/design/MULTIPLAYER.md) ──
+## opens this world to friends: "" or why not
+func open_to_friends(my_name: String, port := Link.PORT) -> String:
+	if world == null or player == null or company != null: return "There is no world open."
+	if dims.dim != Dims.OVER: return "Go back to the Overworld first: friends can only join you there."
+	var h := Host.new()
+	add_child(h)
+	var err := h.open(self, my_name, port)
+	if err == OK:
+		company = h
+		return ""
+	h.stop()
+	h.queue_free()
+	return "This computer wouldn't open port %d. Another game may be using it." % port
+
+func close_to_friends() -> void:
+	if not company is Host: return
+	save_game()
+	company.stop()
+	company.queue_free()
+	company = null
+
+## goes into a friend's world; `done` hears "" or why it didn't work
+func join_friend(address: String, my_name: String, port := Link.PORT, done := Callable()) -> void:
+	stop_joining()
+	var g := Guest.new()
+	joining = g
+	add_child(g)
+	g.answered.connect(func(why: String) -> void:
+		if joining != g: return
+		if done.is_valid(): done.call(why)
+		if why != "": stop_joining()
+		else: _on_play_world.call_deferred({"info": g.info}))
+	if g.join(self, my_name, address, port) != OK:
+		stop_joining()
+		if done.is_valid(): done.call("That doesn't look like an address.")
+
+func stop_joining() -> void:
+	if joining == null: return
+	joining.link.stop()
+	joining.queue_free()
+	joining = null
+
+func _on_company_lost(d: Dictionary) -> void:
+	if not company is Guest: return
+	_leave.call_deferred()
+	if ui != null: ui.confirm.call_deferred(String(d.why), "All right", func() -> void: pass, false, Callable(), "")
+
+## Highloam -- --host=<name>[:port] (debug/together.gd)
+func _open_if_asked() -> void:
+	var a := Together.asked("--host=")
+	if a == "" or not Together.requested(): return
+	var parts := a.split(":")
+	var why := open_to_friends(parts[0], int(parts[1]) if parts.size() > 1 else Link.PORT)
+	print("HOST: %s" % (why if why != "" else "open"))
+
 func _on_quit_to_menu(_d: Dictionary) -> void:
 	if (Game.state == Game.State.DEAD or (Game.state == Game.State.PAUSED and _unsaved)) and world != null and not save_game():
 		_ignored_ms = -IGNORED_FOR            # (whoever stays is asked again)
@@ -706,7 +818,7 @@ func _exit_tree() -> void:
 	if burrows != null: burrows.stop()
 	SaveRoom.stop()
 	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
-			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
+			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep], ["company_lost", _on_company_lost]]:
 		Events.off(pair[0], pair[1])
 
 func _on_state_changed(d: Dictionary) -> void:
@@ -778,7 +890,8 @@ func _process(dt: float) -> void:
 			_autosave_t = AUTOSAVE_SECONDS
 			save_game()
 	var t := Perf.start()
-	if burrows != null: burrows.update(dt, float(day) + time_of_day, dims == null or dims.dim == Dims.OVER)
+	var ours := not Game.visiting()          # (in a friend's world the land's own life is the host's)
+	if burrows != null and ours: burrows.update(dt, float(day) + time_of_day, dims == null or dims.dim == Dims.OVER)
 	Perf.add("burrows", t)
 	t = Perf.start()
 	if player != null:
@@ -811,33 +924,33 @@ func _process(dt: float) -> void:
 		weather.update(dt, Game.simulating())
 		Perf.add("weather", t)
 		t = Perf.start()
-		if trails != null and weather.overworld and Game.simulating():
+		if trails != null and ours and weather.overworld and Game.simulating():
 			trails.update(dt, player, mobs.mobs if mobs != null else [], float(day) + time_of_day)
-		if scars != null and weather.overworld and Game.simulating():
+		if scars != null and ours and weather.overworld and Game.simulating():
 			scars.update(dt, float(day) + time_of_day)
-		if skyglass != null and weather.overworld and Game.simulating():
+		if skyglass != null and ours and weather.overworld and Game.simulating():
 			skyglass.update(dt, _lights)
 		Perf.add("land", t)
 		t = Perf.start()
 		if care != null: care.here = weather.overworld
-		if care != null and weather.overworld and Game.simulating():
+		if care != null and ours and weather.overworld and Game.simulating():
 			care.update(dt, float(day) + time_of_day)
 		Perf.add("care", t)
 		t = Perf.start()
 		if towns != null: towns.here = weather.overworld
-		if towns != null and weather.overworld and Game.simulating():
+		if towns != null and ours and weather.overworld and Game.simulating():
 			towns.update(dt, float(day) + time_of_day)
 		Perf.add("towns", t)
 		t = Perf.start()
 		if works != null:
 			works.here = weather.overworld
 			if works.view != null and not works.here: works.view.show_sites(works, dt)
-		if works != null and weather.overworld and Game.simulating():
+		if works != null and ours and weather.overworld and Game.simulating():
 			works.update(dt, float(day) + time_of_day)
 		Perf.add("works", t)
 		t = Perf.start()
 		if overgrowth != null: overgrowth.here = weather.overworld
-		if overgrowth != null and weather.overworld and Game.simulating():
+		if overgrowth != null and ours and weather.overworld and Game.simulating():
 			overgrowth.update(dt, float(day) + time_of_day)
 		Perf.add("land", t)
 		mobs.windy = weather.overworld
@@ -1271,6 +1384,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		debug_on = not debug_on
 		Events.emit_event("hud_debug", {"visible": debug_on, "text": ""})
 		_update_hud_text()
+	elif event.is_action_pressed("chat") and Game.state == Game.State.PLAYING and Game.together:
+		get_viewport().set_input_as_handled()
+		Events.emit_event("chat_asked")
 	elif event.is_action_pressed("hide_hud"):
 		hud_hidden = not hud_hidden
 		Events.emit_event("hud_hidden", {"hidden": hud_hidden})

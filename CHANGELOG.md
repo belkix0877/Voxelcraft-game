@@ -3,7 +3,16 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **1.5.0** (being built, not out yet):
+- **1.5.0** (being built):
+  - **Play together.** Up to four friends in one world. One opens a world from the pause menu ("Open to friends") and says which address it
+    shows; the others press "Join a friend" on the title. You see each other's armour, tools, bows and guns, and the name over the head.
+    Everything in the world is shared: the land, creatures and who they hunt, what lies about, chests and furnaces (one person at a time),
+    the weather, lightning, forest fires, trees that fall, the Barrows, the Drowned Hollows and the Noonwells.
+  - **A name of your own there**, 3 to 24 characters, and **a chat** (T). Blocked words can't be a name and are starred out in the chat.
+  - **The night goes by when everybody is in bed.** What you carry in a friend's world stays there for the next visit.
+  - Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while friends are here.
+
+- **1.4.0** (not out yet; its test builds were called 1.4.0 and 1.5.0):
   - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and
     leaves. Get out of its way. Trees you built yourself stay as they are. A tall one near a house smashes the roof it lands on;
     the walls hold, and the roof over a bed. (By Mike)
@@ -17,6 +26,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The long rifle**, one ability for each gun that no other has, guns you find before you can make them, and guns that can jam.
   - **Iron and stone sink**: what you drop or lose in water goes to the bottom if it's heavy, tools and ore above all, and rolls along
     with the current; wood, food, cloth and leather float. Dive for it before it's gone. Trophies and what a boss leaves stay on top.
+  - **Forest fires**: after a long dry spell, lightning can set a tree alight just before a storm. Fire climbs a tree far sooner than it
+    comes down, runs with the wind and hardly against it, and in a stiff wind burning leaves carry it ahead. The rain puts it out and the
+    trees grow back, but wood you built downwind can burn.
   - **A title to begin with**: the road at sunrise, with drifting clouds, a smoking chimney and birds. Any key goes on to the menu. On
     Low it stands still.
   - **Hands on every weapon** (by Joe): the bow is drawn to your cheek with a hand on the string, and every reload is done by two hands
@@ -27,8 +39,6 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Cinder Tyrant shuts his plates** twice in the fight: his fire goes dark, shots glance off, and he comes down on you. A blade
     still gets in. (By Mike)
   - Many things lying on the ground cost far less time.
-  - A line that is out comes home before you go through a portal (found by Mike).
-- **1.4.0** (not out yet):
   - **Named beasts** (by Mike, names from the land by John). Here and there in the Overworld lives a zombie, a skeleton, a spider
     or a big slime with a name of its own: Chalk Latch, the Parched, or Needlelace, the Unbroken. It's bigger than its kind, has a scar and one to three
     traits, and never leaves its home. The further from where you began, the stronger it is, and the strong ones have

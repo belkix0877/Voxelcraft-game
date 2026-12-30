@@ -24,6 +24,7 @@ var damp := 0.0                 # 1 while it rains, then drying out over a few m
 var flash := 0.0                # lightning flash 0..1 (main.gd brightens the sky with it)
 var fire: Wildfire
 var lightning: Lightning
+var runs := true                # false in a friend's world: lightning strikes where the host's game says
 var _thunder_t := 30.0
 var _pending_thunder := -1.0
 var _strike_far := 0.0          # 0 overhead … 1 miles off: the longer after the flash, the further away
@@ -93,7 +94,10 @@ func sleep(seconds: float) -> void:
 ## about half of them come down where you can see it; the rest only light the clouds from miles off
 func _lightning() -> void:
 	var at := lightning.choose() if randf() < 0.5 else Vector3i(0, -1, 0)
-	var off := lightning.strike(at) if at.y >= 0 else 160.0 + randf() * 200.0
+	_struck(lightning.strike(at) if at.y >= 0 else 160.0 + randf() * 200.0)
+
+const DRY_STRIKE := 0.2         # how often the thunder ahead of a storm comes down, when the land is dry
+func _struck(off: float) -> void:
 	_strike_far = clampf((off - 15.0) / 130.0, 0.0, 1.0)
 	flash = lerpf(1.0, 0.45, _strike_far)
 	_pending_thunder = 0.05 + off / 130.0        # (sound is slow, and here a little slower still, so you can count it)
@@ -299,7 +303,7 @@ func update(dt: float, simulating: bool) -> void:
 		var thunders := not _cold and not _desert          # (it snows or blows there, and the lightning stays away)
 		if thunders and rain > 0.85 and Game.is_playing() and overworld:
 			_thunder_t -= dt
-			if _thunder_t <= 0.0:
+			if _thunder_t <= 0.0 and runs:
 				_thunder_t = 12.0 + randf() * 32.0
 				_lightning()
 		elif thunders and storm.thunder and (storm.stage == Storm.GATHER or storm.stage == Storm.LIGHT) and Game.is_playing() and overworld:
@@ -307,9 +311,14 @@ func update(dt: float, simulating: bool) -> void:
 			_thunder_t -= dt * smoothstep(0.35, 0.6, storm.gloom)
 			if _thunder_t <= 0.0:
 				_thunder_t = 14.0 + randf() * 16.0
-				flash = 0.22
-				_pending_thunder = 2.5 + randf() * 2.0
-				_strike_far = 1.0
+				# after a long fair spell one of them may come down before the first drop, into a tree: the fire has until
+				# the rain is here
+				var tree := lightning.choose_tree() if runs and storm.stage == Storm.GATHER and rain < 0.02 and randf() < DRY_STRIKE * smoothstep(0.4, 0.9, fire.drought) else Vector3i(0, -1, 0)
+				if tree.y >= 0: _struck(lightning.strike(tree))
+				else:
+					flash = 0.22
+					_pending_thunder = 2.5 + randf() * 2.0
+					_strike_far = 1.0
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:

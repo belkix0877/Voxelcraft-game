@@ -60,6 +60,8 @@ var mobs = null
 var fire = null                       # Wildfire: what burns isn't felled
 var sim: WorldSim = null
 var down: Array[Felled] = []
+var told := Callable()                # (Felled): friends see it come down too (net/happenings.gd)
+var taking := Callable()              # in a friend's world: (cells) takes them out here. What it breaks, hits and gives is the host's to say
 
 func setup(w: VoxelWorld, p: Player, saved = []) -> void:
 	world = w
@@ -80,10 +82,7 @@ func cut(p: Vector3i, id: int, meta: int, from: Vector3) -> bool:
 		for q in c.logs.keys() + c.leaves.keys():
 			if fire.fires.has(q): return false
 	trees.grown.erase(c.base)
-	var t := Felled.new()
-	t.cut = c
-	t.stump = p
-	t.weighs = c.logs.size() + c.leaves.size() * 0.05
+	var t := _one(c, p)
 	var mid := Vector3(p) + Vector3(0.5, 1.0, 0.5)
 	var lean := Vector3.ZERO                                   # a crooked tree goes a little the way it leans
 	for q: Vector3i in c.logs: lean += Vector3(q.x - p.x, 0, q.z - p.z)
@@ -101,9 +100,28 @@ func cut(p: Vector3i, id: int, meta: int, from: Vector3) -> bool:
 		_take_out(t)
 		_pay(t)
 		return true
+	_begin(t)
+	if told.is_valid(): told.call(t)
+	return true
+
+func _one(c: Dictionary, p: Vector3i) -> Felled:
+	var t := Felled.new()
+	t.cut = c
+	t.stump = p
+	t.weighs = c.logs.size() + c.leaves.size() * 0.05
+	return t
+
+func _begin(t: Felled) -> void:
 	down.append(t)
 	t.job = WorkerThreadPool.add_task(_draw.bind(t, _copy(t), world.mesh_opts.duplicate()), true, "felled tree")
-	return true
+
+## in a friend's world: the host says which tree comes down, and which way
+func follow(c: Dictionary, p: Vector3i, dir: Vector3) -> void:
+	if down.size() >= MOST * 2 or not world.is_ready_at(p.x, p.z): return
+	var t := _one(c, p)
+	t.speed = TIP
+	_turn(t, Vector3(p) + Vector3(0.5, 1.0, 0.5), dir)
+	_begin(t)
 
 ## which way it can fall: away from you if there's room, else beside that, wherever it gets furthest
 func _aim(t: Felled, mid: Vector3, want: Vector3) -> void:
@@ -148,7 +166,7 @@ func _meets(t: Felled, at: float, up := 0.0) -> bool:
 		var p := pose * (v + side)
 		var c := Vector3i(floori(p.x), floori(p.y), floori(p.z))
 		if t.state == 0 and (t.cut.logs.has(c) or t.cut.leaves.has(c)): continue
-		if _hard(p): return true
+		if _hard(p) and not (taking.is_valid() and t.smashed.has(c)): return true
 	return false
 
 # ── its picture: the same blocks through the same mesher as the land, so nothing changes at the cut ──
@@ -214,6 +232,9 @@ func _take_out(t: Felled) -> void:
 		t.gives = t.gives.filter(func(g: Array) -> bool:
 			var v: Vector3 = g[2] + t.hinge
 			return not lost.has(Vector3i(floori(v.x), floori(v.y), floori(v.z))))
+	if taking.is_valid():
+		taking.call(cells)
+		return
 	world.fill(cells, Blocks.AIR)
 	# fill() says nothing to anybody: the map, the meadow and the leaves next door hear of it once a column
 	var columns := {}
@@ -323,6 +344,7 @@ func _smash(t: Felled, at: float) -> bool:
 			heard[Blocks.sounds[id]] = true
 			Events.emit_event("sfx", {"name": "break", "mat": Blocks.sounds[id], "pos": Vector3(q) + Vector3.ONE * 0.5, "pitch": 0.8})
 	if hands != null: hands.lies = true
+	if taking.is_valid(): go = []                              # (the host breaks them)
 	for q in go:
 		if hands != null: hands.remove_block_at(q, false)
 		else: world.set_block(q.x, q.y, q.z, Blocks.AIR)
@@ -342,7 +364,7 @@ func _afloat(t: Felled) -> bool:
 	if not t.wet:
 		t.wet = true
 		var tip := pose * Vector3(0, t.tall * 0.8, 0)
-		Events.emit_event("sfx", {"name": "splash", "pos": tip, "pitch": 0.6})
+		if not taking.is_valid(): Events.emit_event("sfx", {"name": "splash", "pos": tip, "pitch": 0.6})
 	return true
 
 func _lands(t: Felled, _hard_: float) -> void:
@@ -377,7 +399,7 @@ func _strike(t: Felled) -> void:
 		if v >= HURTS_FROM:
 			t.struck[player] = true
 			survival.damage(hurt(t.weighs, v), "A tree came down on you.", {"from": t.hinge})
-	if mobs != null:
+	if mobs != null and not taking.is_valid():
 		for m in mobs.mobs.duplicate():
 			if t.struck.has(m) or not is_instance_valid(m) or not m.alive(): continue
 			if m.body.pos.distance_squared_to(foot) > (t.tall + 4.0) * (t.tall + 4.0): continue

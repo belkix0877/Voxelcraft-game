@@ -48,3 +48,18 @@ func test_a_drip() -> String:
 	if found != ["objects"]: return "in the menu: %s" % [found]
 	if not Census.creeps(as_counts.call(there)).is_empty(): return "in the world it goes up and down"
 	return ""
+
+## the 26 minutes of Dec 29: the bag's screen keeps the last bag it showed until the world is opened again, so 36 slots were 72 after
+## every second round, and the later half happened to have more of those
+func test_two_kinds_of_round() -> String:
+	var all := []
+	for i in 22: all.append({"slots": 72 if i % 2 == 1 else 36, "leak": 100 + i * 10 + 50 * (i % 2), "objects": 7000 + 400 * (i % 2), "late": 40 if i < 13 else 200})
+	var names := func(found: Array) -> Array:
+		var out := found.map(func(m: Dictionary) -> String: return m.what)
+		out.sort()
+		return out
+	if not "slots" in names.call(Census.creeps(all)): return "this no longer shows what went wrong"
+	var found: Array = names.call(Census.creeps(all, 2))
+	if found != ["late", "leak"]: return "creeping: %s" % [found]
+	if names.call(Census.creeps(all.slice(0, 12), 2)) != names.call(Census.creeps(all.slice(0, 12))): return "with too few of each kind it keeps quiet"
+	return ""

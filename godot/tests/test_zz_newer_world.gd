@@ -24,6 +24,26 @@ func test_a_versions() -> String:
 	if Game.NEWEST_GEN != load("res://world/journal.gd").NEWEST_GEN: return "game.gd and journal.gd differ on the newest land"
 	return "" if Game.is_newer({"gen": Game.NEWEST_GEN + 1}) else "land from a newer version isn't seen"
 
+## a world of the test build that called itself 1.5.0 is no stranger to 1.4.0; one of the real 1.5.0 is
+func test_a_the_test_build_of_dec_29() -> String:
+	var key := "application/config/version"
+	var ours = ProjectSettings.get_setting(key)
+	ProjectSettings.set_setting(key, "1.4.0")
+	var test := {"gen": 4, "app": "1.5.0"}
+	var err := "a world of the test build asks" if Game.is_newer(test) else ""
+	Game.mark_version(test)
+	if err == "" and (test.app != "1.4.0" or Game.is_newer(test)): err = "saved again it is of %s" % test.app
+	ProjectSettings.set_setting(key, "1.5.0")
+	var real := {"gen": 4, "app": "1.4.0"}
+	Game.mark_version(real)
+	ProjectSettings.set_setting(key, "1.4.0")
+	real = JSON.parse_string(JSON.stringify(real))
+	if err == "" and not Game.is_newer(real): err = "a world of the real 1.5.0 opens without a word"
+	Game.mark_version(real)
+	if err == "" and real.app != "1.5.0": err = "1.4.0 makes itself out to be the newest that saved it"
+	ProjectSettings.set_setting(key, ours)
+	return err
+
 func test_b_it_asks() -> String:
 	info = Game.create_world("From tomorrow", "4242", "survival", {"difficulty": "peaceful"})
 	info["app"] = "99.0.0"

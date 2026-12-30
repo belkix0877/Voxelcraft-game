@@ -12,6 +12,7 @@ const TALL := 150.0                     # where it leaves the cloud
 var world: VoxelWorld
 var player: Player
 var fire: Wildfire
+var others: Array = []                  # friends in this world: it may come down near them too
 var _bolt: MeshInstance3D
 var _left := 0.0
 
@@ -44,14 +45,34 @@ static func top(w: VoxelWorld, x: int, z: int) -> Vector3i:
 func choose() -> Vector3i:
 	var a := randf() * TAU
 	var r := lerpf(NEAR, FAR, sqrt(randf()))
+	var who: Player = ([player] + others).pick_random()
 	var best := Vector3i(0, -1, 0)
 	for i in LOOKS:
-		var p := top(world, floori(player.position.x + cos(a) * r + randf_range(-9, 9)), floori(player.position.z + sin(a) * r + randf_range(-9, 9)))
+		var p := top(world, floori(who.position.x + cos(a) * r + randf_range(-9, 9)), floori(who.position.z + sin(a) * r + randf_range(-9, 9)))
 		if p.y > best.y: best = p
 	# you are what sticks out, when you stand on open ground above everything there
-	if best.y >= 0 and r < NEAR * 2.0 and player.position.y > best.y + 3.0 and not Cover.covered(world, player.position) and randf() < 0.25:
-		return Vector3i((player.position + Vector3(0, -0.5, 0)).floor())
+	if best.y >= 0 and r < NEAR * 2.0 and who.position.y > best.y + 3.0 and not Cover.covered(world, who.position) and randf() < 0.25:
+		return Vector3i((who.position + Vector3(0, -0.5, 0)).floor())
 	return best
+
+## a tree some way off, for the lightning that runs ahead of the rain; y -1 when it finds none. Never a roof, and never close
+## enough to one that the first flames reach it
+const DRY_NEAR := 32.0
+const ROOFLESS := 6
+func choose_tree() -> Vector3i:
+	for i in LOOKS * 2:
+		var a := randf() * TAU
+		var r := lerpf(DRY_NEAR, FAR, sqrt(randf()))
+		var p := top(world, floori(player.position.x + cos(a) * r), floori(player.position.z + sin(a) * r))
+		if p.y >= 0 and Wildfire.burns(world.get_block(p.x, p.y, p.z)) == "leaf" and _roofless(p): return p
+	return Vector3i(0, -1, 0)
+
+func _roofless(p: Vector3i) -> bool:
+	for z in range(-ROOFLESS, ROOFLESS + 1, 2):
+		for x in range(-ROOFLESS, ROOFLESS + 1, 2):
+			var t := top(world, p.x + x, p.z + z)
+			if t.y >= 0 and Wildfire.burns(world.get_block(t.x, t.y, t.z)) == "plank": return false
+	return true
 
 ## it strikes; returns how far away, in blocks
 func strike(at: Vector3i) -> float:

@@ -240,6 +240,8 @@ func test_menu_focus_navigation() -> String:
 	await _tap(JOY_BUTTON_DPAD_DOWN)
 	if _focus() != ui.title_play: return "D-pad down didn't reach Play (focus %s)" % _focus()
 	await _tap(JOY_BUTTON_DPAD_DOWN)
+	if _focus() == null or _focus().name != "Join": return "D-pad down didn't reach Join a friend (focus %s)" % _focus()
+	await _tap(JOY_BUTTON_DPAD_DOWN)
 	if _focus() == null or _focus().name != "SettingsButton": return "D-pad down went to %s" % _focus()
 	# the left stick steps once per push (with a repeat only when held)
 	axis(JOY_AXIS_LEFT_Y, 0.9)

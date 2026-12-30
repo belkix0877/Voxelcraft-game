@@ -36,6 +36,7 @@ var burnt := {}                         # Vector3i -> [leaf, its meta, the day i
 var scars: Scars = null                 # the ground that burns with it
 var today := 0.0                        # the day and its hours as one number
 var fires := {}                         # Vector3i -> {t: seconds alight (below 0: not yet), life, crown, id}
+var guided := false                     # in a friend's world: the host says what burns (net/happenings.gd)
 var drought := 0.5                      # 0 soaked .. 1 a long fair spell (saved with the weather)
 var _spent := {}                        # wood that has burnt in this fire: it doesn't catch twice
 var _eaten := 0
@@ -319,7 +320,7 @@ func hush(dt: float) -> void:
 
 func update(dt: float) -> void:
 	_looks -= dt
-	if _looks <= 0.0 and not burnt.is_empty():
+	if _looks <= 0.0 and not burnt.is_empty() and not guided:
 		_looks = 0.5
 		sprout(20)
 	if fires.is_empty():
@@ -340,7 +341,7 @@ func update(dt: float) -> void:
 		fires[p].t += dt
 	if _tick <= 0.0:
 		_tick = TICK
-		_burn()
+		if not guided: _burn()
 	_sound(_draw(), dt)
 	_scorch(dt)
 

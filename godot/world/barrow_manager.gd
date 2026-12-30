@@ -26,10 +26,13 @@ var _peace_told := false
 var _reached := {}                # "rx,rz,where" -> true: "barrow_reached" sent this session (the Journal keeps the rest)
 var _used_shrines := {}           # key -> Vector2 (x, z) of the shrine, until the player is far from it
 var _t := 0.0
+var folk: Everybody = null               # you, and friends in this world: guards wake and shrines heal for them too
+var _who: Player = null           # whom check() is about
 
 
 func setup(m: Node) -> void:
 	main = m
+	folk = Everybody.new(m)
 	load_dict(Game.world_info.get("barrows", {}))
 	Events.on("trap_sprung", _on_trap_sprung)
 
@@ -111,13 +114,20 @@ func _process(dt: float) -> void:
 	var gen: WorldGen = main.world.gen
 	if gen.gen_version < 2 or gen.structures == null:
 		return
-	var p: Vector3 = main.player.global_position
 	for k in _used_shrines.keys():
-		if Vector2(p.x, p.z).distance_to(_used_shrines[k]) > SHRINE_RECHARGE:
+		if folk.all().all(func(q: Player) -> bool: return Vector2(q.position.x, q.position.z).distance_to(_used_shrines[k]) > SHRINE_RECHARGE):
 			_used_shrines.erase(k)
-	for b: Dictionary in gen.structures.barrows.barrows_near(int(p.x), int(p.z), int(p.x) + 1, int(p.z) + 1):
-		check(b, p)
-	_run_fight(p)
+	for who: Player in folk.all():
+		_who = who
+		var p := who.position
+		for b: Dictionary in gen.structures.barrows.barrows_near(int(p.x), int(p.z), int(p.x) + 1, int(p.z) + 1): check(b, p)
+	_who = null
+	_run_fight(main.player.position if _fight.is_empty() else folk.nearest(_middle()).position)
+
+
+func _middle() -> Vector3:
+	var ar: Dictionary = _fight.fl.rooms[_fight.fl.arena]
+	return Vector3(ar.cx, float(_fight.fl.y), ar.cz)
 
 
 ## guards and shrines of one Barrow for a player at p
@@ -132,7 +142,7 @@ func check(b: Dictionary, p: Vector3) -> void:
 			if in_room(room, p):
 				if f == 2 and i == int(fl.entry) and not knights_down.has(barrow_key(b)) and not _reached.has(barrow_key(b) + ",warned"):
 					_reached[barrow_key(b) + ",warned"] = true
-					Events.emit_event("toast", {"text": "Something heavy paces behind these walls. Eat first, and wear all the armour you have."})
+					folk.tell(_who, "Something heavy paces behind these walls. Eat first, and wear all the armour you have.")
 				var where := "vault" if room.type == Barrows.VAULT else (["halls", "crypts", ""][f] as String)
 				var rk := barrow_key(b) + "," + where
 				if where != "" and not _reached.has(rk):
@@ -206,12 +216,12 @@ func _arena(b: Dictionary, fl: Dictionary, room: Dictionary, p: Vector3) -> void
 	# a door left shut (the world was saved mid-fight) opens again, and a Knight saved mid-fight leaves
 	_set_gate(fl, "door", Blocks.AIR, false)
 	var inside: bool = p.x >= room.x0 + 1 and p.x <= room.x1 and p.z >= room.z0 + 1 and p.z <= room.z1
-	if not inside or main.mobs == null or (main.survival != null and main.survival.dead):      # (nobody left for him to wake for)
+	if not inside or main.mobs == null or folk.down(_who if _who != null else main.player):      # (nobody left for him to wake for)
 		return
 	if Game.difficulty() == "peaceful":
 		if not _peace_told:
 			_peace_told = true
-			Events.emit_event("toast", {"text": "The Barrow Knight sleeps on Peaceful."})
+			folk.tell(_who, "The Barrow Knight sleeps on Peaceful.")
 		return
 	for m: Mob in main.mobs.mobs.duplicate():
 		if m.type == "knight" and Vector2(m.body.pos.x - room.cx, m.body.pos.z - room.cz).length() < 14.0:
@@ -226,8 +236,8 @@ func _arena(b: Dictionary, fl: Dictionary, room: Dictionary, p: Vector3) -> void
 	k.set("arena", {"cx": int(room.cx), "cz": int(room.cz), "y": int(fl.y), "perp": fl.perp})
 	_set_gate(fl, "door", Blocks.BARROW_SEAL, false)
 	main.mobs.sfx("boom", Vector3(room.cx, fl.y + 1, room.cz), 0.6)
-	Events.emit_event("toast", {"text": "The doors seal behind you. The Barrow Knight wakes."})
 	_fight = {"key": key, "fl": fl, "knight": k}
+	folk.tell_near(_middle(), 40.0, "The doors seal behind you. The Barrow Knight wakes.")
 
 
 ## where a death echo waits when you fall to the Knight: the room before the arena. In the arena you'd come back
@@ -251,7 +261,7 @@ func _run_fight(p: Vector3) -> void:
 		_victory()
 		return
 	var gone: bool = not is_instance_valid(k) or Vector2(p.x - ar.cx, p.z - ar.cz).length() > 30.0 \
-		or absf(p.y - float(fl.y)) > 8.0 or (main.survival != null and main.survival.dead)
+		or absf(p.y - float(fl.y)) > 8.0 or folk.all_down()
 	if gone:
 		if is_instance_valid(k) and k.alive():
 			main.mobs.remove(k)
@@ -262,12 +272,12 @@ func _run_fight(p: Vector3) -> void:
 func _victory() -> void:
 	var fl: Dictionary = _fight.fl
 	knights_down[String(_fight.key)] = true
+	folk.tell_near(_middle(), 40.0, "The vault's seal crumbles.")
 	_fight = {}
 	_set_gate(fl, "door", Blocks.AIR, false)
 	_set_gate(fl, "seal", Blocks.AIR, true)
 	var vt: Dictionary = fl.rooms[fl.vault]
 	main.mobs.sfx("boom", Vector3(vt.cx, fl.y + 1, vt.cz), 1.0)
-	Events.emit_event("toast", {"text": "The vault's seal crumbles."})
 	Events.emit_event("barrow_vault_opened", {"pos": Vector3(vt.cx, fl.y, vt.cz)})
 	main.call_deferred("save_game")
 
@@ -303,6 +313,9 @@ static func in_room(room: Dictionary, p: Vector3) -> bool:
 
 
 func _shrine_heal() -> void:
+	if _who is Friend:
+		if _who.tell.is_valid(): _who.tell.call(Wire.TELL, {"text": "The shrine's warmth restores you.", "heals": true})
+		return
 	var s = main.survival
 	if s == null:
 		return

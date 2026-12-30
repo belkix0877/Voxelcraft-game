@@ -268,7 +268,9 @@ func _play(_info: Dictionary) -> String:
 	await _tap(JOY_BUTTON_START)
 	await _tap(JOY_BUTTON_DPAD_DOWN)
 	await _tap(JOY_BUTTON_DPAD_DOWN)
-	if _focus() == null or _focus().name != "SettingsButton": return "D-pad down twice went to %s" % _focus()
+	if _focus() == null or _focus().name != "Friends": return "D-pad down twice went to %s" % _focus()
+	await _tap(JOY_BUTTON_DPAD_DOWN)
+	if _focus() == null or _focus().name != "SettingsButton": return "D-pad down three times went to %s" % _focus()
 	await _tap(JOY_BUTTON_A)
 	await _frames(2)
 	if ui.current_screen() != "settings": return "A didn't open the settings"

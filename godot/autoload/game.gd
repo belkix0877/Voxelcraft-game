@@ -39,6 +39,7 @@ func is_creative() -> bool:
 	return String(world_info.get("mode", "survival")) == "creative"
 
 func world_dir() -> String:
+	if visiting(): return "user://visits/%s" % world_info.visit       # (your own map and journal of it; the name is made here)
 	return "%s/%s" % [WORLDS_DIR, world_info.get("id", "none")]
 
 func set_state(to: int) -> bool:
@@ -56,9 +57,15 @@ func set_state(to: int) -> bool:
 func is_playing() -> bool:
 	return state == State.PLAYING
 
-## the world ticks while playing, in the inventory and while dead
+## the world ticks while playing, in the inventory and while dead; and behind the pause menu too when you aren't alone in it
+var together := false
 func simulating() -> bool:
-	return state == State.PLAYING or state == State.INVENTORY or state == State.DEAD
+	return state == State.PLAYING or state == State.INVENTORY or state == State.DEAD or (together and state == State.PAUSED)
+
+func halted() -> bool: return state == State.PAUSED and not together
+
+## a friend's world (net/guest.gd): nothing of it is ours to save
+func visiting() -> bool: return world_info.has("visit")
 
 # ── worlds on disk ──
 func list_worlds() -> Array:
@@ -83,6 +90,7 @@ func _read_info(id: String) -> Dictionary:
 	return d if d is Dictionary else {}
 
 func save_info(info: Dictionary) -> void:
+	if info.has("visit"): return
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [WORLDS_DIR, info.id])
 	WorldSave.write_text_atomic("%s/%s/world.json" % [WORLDS_DIR, info.id], JSON.stringify(info, "\t"))
 
@@ -101,11 +109,18 @@ func version_above(a: String, b: String) -> bool:
 
 ## a world keeps the newest version that has saved it ("app", since 1.3.0)
 func mark_version(info: Dictionary) -> void:
-	if not version_above(String(info.get("app", "")), app_version()): info["app"] = app_version()
+	if not version_above(saved_by(info), app_version()): info["app"] = app_version()
+	info["numbers"] = 2
+
+## the version that saved a world. The test builds of Dec 29, 2026 called themselves 1.5.0, and what they were came out as 1.4.0; the
+## real 1.5.0 came after. Theirs are the worlds without "numbers"
+func saved_by(info: Dictionary) -> String:
+	var by := String(info.get("app", ""))
+	return "1.4.0" if by == "1.5.0" and not info.has("numbers") else by
 
 ## has a newer version than this one saved it (or made its land)?
 func is_newer(info: Dictionary) -> bool:
-	return int(info.get("gen", 1)) > NEWEST_GEN or version_above(String(info.get("app", "")), app_version())
+	return int(info.get("gen", 1)) > NEWEST_GEN or version_above(saved_by(info), app_version())
 
 func create_world(world_name: String, seed_text: String, mode: String, rules := {}) -> Dictionary:
 	var seed_value: int

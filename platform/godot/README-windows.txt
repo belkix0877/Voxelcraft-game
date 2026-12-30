@@ -14,4 +14,7 @@ Graphics: Settings -> Graphics -> Graphics API lets you choose DirectX 12, Vulka
 (the game tries a new choice in a quick test launch first, then restarts to switch). If the game
 ever won't start, delete graphics.cfg in %APPDATA%\Voxelcraft to go back to automatic.
 
+Playing with friends: the first time you open a world to them, Windows asks whether Highloam may use the network. Allow it
+for private networks. To change it later: Windows Security -> Firewall & network protection -> Allow an app through firewall.
+
 CREDITS.txt: who recorded the sounds, and the licences of the Godot engine. Pass it on with the game.

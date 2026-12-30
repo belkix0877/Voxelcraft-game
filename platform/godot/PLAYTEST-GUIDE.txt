@@ -1,77 +1,54 @@
 HIGHLOAM 1.5.0, TEST BUILD: WHAT TO TRY
 =======================================
 
-1.5 is about the land and your hands: rivers that flow, fish you can see, trees that fall, and guns that are held and loaded
-by real hands. Everything of 1.4.0 is in it too.
+1.5 is about playing together: up to four of you in one world. So far it has only been played by scripts, several games on one
+computer. Two real computers, a real network and real people are new to it, and that is what this test is for.
 
-About half an hour, with the sound on. Short of time? Do 1, 2 and 4.
+You need two computers on the same home network, better three or four, each with this same test build. About half an hour.
+Short of time? Do 1, 2 and 3.
 
-Nothing of 1.5 is published yet. Put this one in a folder of its own. It uses the same worlds as your other versions, so copy a
-world first if you care about it. A world you've played in 1.5 isn't for 1.4 any more: it doesn't know the fish and the new guns.
+Put this build in a folder of its own. It uses the same worlds as your other versions, so copy a world first if you care about
+it. Use a new one for this.
 
-MAKE THIS WORLD FOR IT: New world, name   try 1.5   seed   4242   Survival, Normal.
-   The name matters: a world called that, in this test build only, starts you with iron armour, every gun, the bow, a rod and
-   bait, food, and what you need for the Cinder Tyrant. A pin on your map (M) marks the river, 30 blocks to the south-west.
+1. GETTING IN (5 minutes)
+   The host makes a new world: name   try 1.5   seed   4242   Survival, Normal. (A world called that, in this test build only,
+   starts the host with armour, every gun, a rod, food, and swords, axes and bedrolls to share out.) Then pause, "Open to
+   friends", type a name, press Open, and read out the address.
+   The others press "Join a friend" on the title and type a name and that address.
+   WINDOWS AND NEWER MACS ASK ONCE whether Highloam may use the network. Everybody has to allow it, the host too.
+   Say: did you find both buttons by yourself? How long did getting in take? If somebody was turned away, what did it say, word
+   for word, and on which system?
 
-Keys only this test build has:
-   U   a case sticks in the gun in your hand. (By itself that happens once in a hundred shots.)
-   H   where the nearest named beast lives. Press it again and it's ten at night: that's the quick way to a night.
-       At night it brings six creatures up at you, whenever you like
-   K   a thunderstorm gathers          N   a day goes by          Y   the year goes on by five days
+2. THE SAME WORLD (8 minutes)
+   Stand together. Build a small hut, both of you at once. Fell a tree, and let the other one stand near it. Throw things to each
+   other (Q). Put a chest down; one opens it, and the other tries to as well. Let the host open the pause menu for a while.
+   Say: did anything one of you saw look different for the other? Did friends walk smoothly or jump about? Did a block you
+   placed ever come back or vanish?
 
-TWO THINGS THE GAME CAN DO BY ITSELF, on the menu, before you start a world:
-   T   it plays itself for about ten minutes. Then it closes and shows you a folder with a report and pictures. You can use the
-       computer meanwhile; only leave the window where it can be seen.
-   B   the speed test. About ten minutes; leave the computer alone for it.
-   Please do T once and send Alex report.txt. B only if the game feels slower than 1.4.0: then send speed_test.txt too.
+3. A NIGHT (6 minutes)
+   The host presses H until it's night, and once more for creatures. Fight them together. Then everybody into a bedroll.
+   Say: did they go for the right person? Did your hits count? Did morning come once the last of you lay down?
 
-1. THE TITLE (1 minute)
-   Start the game and look at the first picture for a while before you press a key.
-   Say: is it a good first thing to see? Does everything in it move the way it should? Did anything stutter?
+4. APART (5 minutes)
+   One of you walks off, 500 blocks or more, and comes back.
+   Say: did the land come in time? Did it get slow, for the host or for the one who left? (F3 shows the frame times.)
 
-2. THE RIVER AND A FISH (8 minutes)
-   Go to the pin. Jump in and let the river take you. Throw a stone in (Q drops what's in your hand), and a log later on: one
-   goes to the bottom, the other is carried off.
-   Then the rod. Crouch on the bank and look for a dark shape in the water, nose to the current. Hold right-click to aim, and
-   let go so that the float lands UPSTREAM of it. When the float goes under, left-click at once. Then pull with right-click,
-   and let go whenever the line groans.
-   Say: does the river look and feel as if it flows? Could you see the fish? Did you understand what to do? Was landing it
-   exciting? If you gave up, at which step?
+5. THE CHAT (3 minutes)
+   T, then write. One of you turns the filter off (Settings, Interface, Playing with friends) and leaves the other's on.
+   Say: is it clear what the switch does? Was a harmless word starred out, or a harmless name refused? Which one?
 
-3. A TREE (3 minutes)
-   Take the axe to a tall tree and cut right through the trunk. Get out of its way. Then one near a wall you've put up.
-   Say: does it fall the way a tree does? Is it fun, or in the way?
+6. LEAVING (3 minutes)
+   A guest leaves by the pause menu and joins again. Then the host closes the world while a guest is in it.
+   Say: was the guest back where they left, with all their things? Did everybody understand what had happened?
 
-4. THE GUNS (8 minutes, by day)
-   Take each once: fire it empty, press R, and watch the hands. Press U once and get the case out (pull the trigger, or R).
-   F5 shows the same from outside. What each can do that no other can:
-      Sidearm      stays true while you run
-      Revolver     up in a blink: pull the trigger as you take it out, and the first shot goes where you look
-      Scattergun   within four blocks it breaks off what a creature is about to do
-      Repeater     shoots closer together with every hit on the same creature
-      Long Rifle   stand still and aim. One round goes through two creatures in a line
-      and the Bow  right-click to draw, let go to shoot, R lets the string down
-   Then shoot at something 60 blocks off, a tree on the next hill. The round takes a moment and lands lower; dust shows where.
-   Close by, all is as it was.
-   Say: which one feels best, and which worst? Does any hand or part look wrong, and on which gun? Any sound that's off?
-   Is it good that far shots drop, or a nuisance?
+NOT TOGETHER YET, so no need to report it: the Emberdeep and the Skyreach (their portals stay shut), a guest's own Mossling,
+burrow trips and echoes. Fish are each player's own.
 
-5. A NIGHT ON A HILL (5 minutes)
-   Climb something steep and press H until it's night. Load the Scattergun, press H once more, and shoot what comes up at you.
-   Say: do they fall and roll as if they had weight? Too much, or not enough? Did it get slow with many of them?
+Then tell Alex or John: what was best, what was worst, and what you'd change first. If something went wrong, say who was the host
+and which computers they were.
+The pictures the test build takes while you play are in the folder that PLAYTEST-SCREENSHOTS.txt names. Your friends' names are on
+them, so look before you pass them on.
 
-6. THE CINDER TYRANT (8 minutes, if you feel like it)
-   Build a frame of your basalt with an opening two wide and three high, and use the Ember Striker on it. Step in. On the other
-   side find some level ground, well away from the lava, and use the Ember Effigy. Twice he folds his arms and goes dark:
-   shots glance off then.
-   Say: did you see why your shots did nothing, and what to do about it? Is the fight better for it, or only longer?
-
-7. WITH A CONTROLLER, if you have one
-   Nobody has tried 1.5 with a real one. The fishing and the guns matter most.
-   Say: did you get through both without reaching for the keyboard?
-
-Then tell Alex or John: what was best, what was worst, and what you'd change first.
-The pictures the test build takes while you play are in the folder that PLAYTEST-SCREENSHOTS.txt names.
-
-Handy keys: F3 position and frame times, F5 view, F1 hide the interface, V look at the gun in your hand, G shove with it.
-Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.
+Keys only this test build has (for the host): U a case sticks in the gun, H the nearest named beast, then night, then creatures,
+K a thunderstorm gathers, N a day goes by. Friends can only press U.
+Handy keys: T chat, F3 position and frame times, F5 view, F1 hide the interface.

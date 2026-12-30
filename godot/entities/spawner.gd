@@ -58,6 +58,14 @@ func update(dt: float, mm: MobManager) -> void:
 		return
 	timer = float(rules.get("interval", 1.0))
 	despawn(mm)
+	if mm.others.is_empty(): _round(mm)
+	else:
+		for who in [mm.you] + mm.others:      # round everybody
+			mm.turn(who)
+			_round(mm)
+		mm.turn(mm.you)
+
+func _round(mm: MobManager) -> void:
 	if dim == "over":
 		villagers.update(mm)
 	var peaceful := Game.difficulty() == "peaceful"
@@ -113,12 +121,12 @@ static func is_twilight(t: float) -> bool:
 ## removes creatures that are too far, not allowed on this difficulty, or lost in the void
 func despawn(mm: MobManager) -> void:
 	var D: Dictionary = rules.get("despawn", {})
-	var p := mm.player.position
 	var peaceful := Game.difficulty() == "peaceful"
 	for m in mm.mobs.duplicate():
 		var mob: Mob = m
 		# villagers are measured from their village, so they stay while it is near
 		var at: Vector3 = mob.call("anchor") if mob.has_method("anchor") else mob.body.pos
+		var p := (mm.player if mm.others.is_empty() else mm.nearest(at)).position
 		var d := Vector2(at.x - p.x, at.z - p.z).length()
 		var go := false
 		if mob.has_method("persistent") and mob.persistent():

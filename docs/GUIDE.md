@@ -97,7 +97,12 @@ blocks.
 ## Weather and the living land
 **Weather** shows itself before it comes: clouds close in from one side, the wind gets up, birds fall silent and animals
 make for shelter. Lightning strikes the tallest thing near you, so stay away from it. A tree that's hit burns, and grows back
-over the next days. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
+over the next days. In the rain a wooden roof only flickers, and nothing is lost.
+
+**Forest fires.** After a long dry spell lightning can come before the rain does, and then the fire spreads. It climbs far sooner
+than it comes down, runs with the wind and hardly against it, and in a stiff wind burning leaves carry it ahead. The rain puts
+it out and the trees grow back, but planks, wool, ladders and shelves that burn are gone. So build in stone close to
+a wood, or keep a strip clear of trees.
 
 **The year** has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost, and it starts in spring. Leaves
 turn and fall in autumn. In winter days are short, snow settles and lakes freeze, shallow water first: ice by the shore may hold
@@ -315,6 +320,29 @@ Each boss opens the way to the next, and the journal always names the next step.
   aetherite chestplate with a single ingot: eight scales around it at a workbench.
 
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
+
+## Playing with friends
+Up to four people in one world, on Windows and Macs mixed, all with the same version of Highloam.
+
+- **Open a world:** play it, pause, **Open to friends**, choose your name there (3 to 24 characters) and press **Open**. It shows the
+  address to give your friends. **Close it to friends** sends them home.
+- **Join one:** on the title press **Join a friend**, type your name and that address.
+- **Let it through:** the first time, Windows asks whether Highloam may use the network, and macOS 15 and later whether it may
+  find devices on your local network. Say yes on both sides, or nobody gets in.
+- **From further away** than your home network, the host's router has to pass UDP port 24642 on to their computer. Give the
+  address only to people you know.
+
+The world is one and the same for everybody: the land, the creatures and whom they hunt, what lies about, the weather, fires,
+falling trees, Barrows, Drowned Hollows and named beasts. A chest or a furnace is open to one person at a time. The night goes by
+when everybody is in bed, and the pause menu doesn't stop the world while a friend is in it. What a guest carries stays in that
+world for their next visit; it's saved with the host's world.
+
+**T** opens the chat. Blocked words are starred out; the switch for it is in Settings → Interface → *Playing with friends*, and
+it's each player's own. Names are always checked.
+
+Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while a friend is with you, and nobody can join while
+the host is over there. A guest can't befriend a Mossling or take burrow trips and leaves no echo, and fish and a villager's
+stock are each player's own.
 
 ## Settings and performance
 - The first launch picks a **quality preset** from your graphics card: Low for older or weak built-in
