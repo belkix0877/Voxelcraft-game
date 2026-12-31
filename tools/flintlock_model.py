@@ -82,7 +82,7 @@ box("hammer", [0.0020, 0.0660, -0.0160], [0.0290, 0.0715, -0.0030], "metal")
 RY = 0.0190
 cyl("rod", 0, RY, 0.0043, -0.2860, -0.0800, "woodDark")
 cyl("rod", 0, RY, 0.0064, -0.2960, -0.2830, "brass")
-model = dict(muzzle=[0, BY, MZ], sight=round(BY + 0.0185, 5), fore=None, ads_z=-0.42, trigger_travel=0.005, hammer_turn=-62, half=0.45,
+model = dict(muzzle=[0, BY, MZ], sight=round(BY + 0.0185, 5), fore=None, ads_z=-0.42, ads_turn=[10, 8, -20], trigger_travel=0.005, hammer_turn=-62, half=0.45,
              lock=LOCK, lid=LID, lid_turn=-78, pan=PAN, rod_out=0.225, rod_up=round(BY - RY, 5), rod_in=0.190, rod_head=[0, RY, -0.2900], parts=P)
 # a horn, held along its length: the wide end at +z with its wooden plug, a brass nozzle at -z. Its middle line lies 0.022 over the palm
 P = []

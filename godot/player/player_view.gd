@@ -527,17 +527,17 @@ func _pose_gun() -> void:
 	var bob := player.bob
 	# with a reflex sight the eye looks through its window, above the iron sights
 	var held = interaction.held()
-	var ads_y := float(g.ads_sight)
+	var eye := GunModel.at_eye(_gun_id)
 	if Guns.has_att(held, "scope") and Weapons.scope_style(held) == "reflex":
-		ads_y = GunModel.reflex_eye(_gun_id)
+		eye.origin.y = -GunModel.reflex_eye(_gun_id)
 	var hip := -0.22 - sight * 0.4 + (0.03 if not bool(Guns.spec(_gun_id).get("twoHand", true)) else 0.0)
 	var walk := 1.0 if (player.on_ground and Vector2(player.vel.x, player.vel.z).length() > 0.5) else 0.0
 	_tell_hands()
 	_hands.step(_dt if not Game.halted() else 0.0)
-	var pos := Vector3(lerpf(0.24, 0.0, a) + sin(bob) * 0.012 * (1.0 - a) * walk,
-		lerpf(hip, -ads_y, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk,
-		lerpf(-0.42, float(g.ads_z), a) + k * 0.05) + _hands.drawn_at
-	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(_hands.drawn_turn * Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09 + float(g.ads_pitch) * a), Vector3.ZERO)
+	var pos := Vector3(lerpf(0.24, eye.origin.x, a) + sin(bob) * 0.012 * (1.0 - a) * walk,
+		lerpf(hip, eye.origin.y, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk,
+		lerpf(-0.42, eye.origin.z, a) + k * 0.05) + _hands.drawn_at
+	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(_hands.drawn_turn * Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09) * Basis(Quaternion.IDENTITY.slerp(eye.basis.get_rotation_quaternion(), a)), Vector3.ZERO)
 	m = _trailing(float(Guns.spec(_gun_id).get("drag", 1.0)), lerpf(1.0, 0.12, _ease(weapons.ads))) * m
 	# laid on a block it sinks onto it, a hair
 	m.origin.y -= 0.007 * weapons.rested * a

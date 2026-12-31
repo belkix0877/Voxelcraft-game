@@ -13,6 +13,9 @@ const CARRY_PISTOL_TURN := Vector2(0.12, 0.30)
 const LOADED_AT := Vector3(-0.08, 0.90, 0.22)
 const AIMED := Vector3(-0.08, 1.45, 0.20)            # the grip with the sights at the eye
 const AIMED_PISTOL := Vector3(-0.05, 1.44, 0.42)
+const AIMED_LONE := Vector3(-0.21, 1.37, 0.53)       # a flintlock: held out at arm's length in one hand, below the eyes, and canted
+const LONE_CANT := -0.35
+const LONE_TURNS := Vector3(-0.28, 1.31, 0.02)       # (about the shoulder, so the arm stays straight)
 const HIP_SHOT := 0.26                               # so much lower for a shot from the hip
 const NECK := Vector3(0.0, 1.38, 0.04)               # what it turns about, looking up and down
 const QUICKEST := 6.0        # metres a second
@@ -51,10 +54,13 @@ static func stands(m: Moment) -> Transform3D:
 	var tip := clampf(m.pitch, -1.2, 1.2)
 	var level := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, tip)
 	var a := smoothstep(0.0, 1.0, m.aimed)
-	var at := NECK + Basis(Vector3.RIGHT, -tip) * ((AIMED_PISTOL if pistol else AIMED) - Vector3(0.0, HIP_SHOT * m.low, 0.0) - NECK)
+	var lone := m.kind == "flintlock"
+	if lone: level = level * Basis(Vector3.BACK, LONE_CANT)
+	var about := LONE_TURNS if lone else NECK
+	var at := about + Basis(Vector3.RIGHT, -tip) * ((AIMED_LONE if lone else AIMED_PISTOL if pistol else AIMED) - Vector3(0.0, HIP_SHOT * m.low, 0.0) - about)
 	var by := _carried(m.kind)
 	var from := CARRY_PISTOL if pistol else CARRY
-	if m.kind == "flintlock":      # loaded from the front: nearer, and steeper, or the short arms don't reach its muzzle
+	if lone:      # loaded from the front: nearer, and steeper, or the short arms don't reach its muzzle
 		var up := clampf(-m.moved.basis.z.y / 0.80, 0.0, 1.0)
 		by = by * Quaternion(Vector3.UP, -0.30 * up) * Quaternion(Vector3.RIGHT, 0.55 * up)
 		from = from.lerp(LOADED_AT, up)

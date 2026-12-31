@@ -384,6 +384,33 @@ func _a_friend() -> String:
 	return bad
 
 ## every movement of every gun has a word on the wire, and fits its half byte
+## aimed, you look at its barrel and not at the back of its lock: the front sight at the crosshair, the breech lower and to the right.
+## Seen by others it's held out at arm's length, below the eyes, wherever you look
+func test_held_out() -> String:
+	var id := _id("FLINTLOCK")
+	var g := GunModel.meshes(id)
+	var t := GunModel.at_eye(id)
+	var front: Vector3 = t * Vector3(0, g.sight, (g.muzzle as Vector3).z)
+	var back: Vector3 = t * Vector3(0, g.sight, 0)
+	if absf(front.x / front.z) > 0.002 or front.y > 0.0 or front.y / front.z > 0.01: return "the front sight stands at %s" % front
+	if back.y / back.z < tan(deg_to_rad(4.0)) or back.x < 0.02: return "the barrel can't be seen: the breech at %s" % back
+	for k in ["SIDEARM", "REVOLVER", "REPEATER", "SCATTERGUN", "LONG_RIFLE"]:
+		var o := GunModel.meshes(_id(k))
+		if not GunModel.at_eye(_id(k)).is_equal_approx(Transform3D(Basis(Vector3.RIGHT, o.ads_pitch), Vector3(0, -o.ads_sight, o.ads_z))): return "the %s is aimed otherwise than before" % k
+	var body := MobModel.new("player", 0.3)
+	var m := GunBody.Moment.new()
+	m.kind = "flintlock"
+	m.aimed = 1.0
+	for up: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		m.pitch = up
+		var at := GunBody.stands(m)
+		var far := at.origin.distance_to(body.shoulder("armR"))
+		var way := -at.basis.z
+		if far < 0.49 or far > body.arm_length("armR"): return "looking %.1f up the hand is %.2f from the shoulder" % [up, far]
+		if absf(way.y - sin(up)) > 0.01 or absf(way.x) > 0.01 or way.z < 0.0: return "looking %.1f up it points %s" % [up, way]
+	body.free()
+	return ""
+
 func test_the_words() -> String:
 	if Wire.ACTS.size() > 16: return "%d movements" % Wire.ACTS.size()
 	for k: String in Data.tables.guns:

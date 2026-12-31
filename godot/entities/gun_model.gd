@@ -195,6 +195,16 @@ static func _mag_tube(m: Dictionary) -> Array:
 static func reflex_eye(id: int) -> float:
 	return float(meshes(id).sight) + 0.01
 
+## where the gun is while you aim, as the eye sees it. Most look along their sights. One held out in one hand ("ads_turn": up, aside
+## and canted, in degrees) is seen from a little above and beside, and its front sight stands at the crosshair
+static func at_eye(id: int) -> Transform3D:
+	var g := meshes(id)
+	var turn = model_of(id).get("ads_turn")
+	if turn == null: return Transform3D(Basis(Vector3.RIGHT, float(g.ads_pitch)), Vector3(0.0, -float(g.ads_sight), float(g.ads_z)))
+	var t := _v3(turn) * (PI / 180.0)
+	var b := Basis(Vector3.UP, t.y) * Basis(Vector3.RIGHT, t.x) * Basis(Vector3.BACK, t.z)
+	return Transform3D(b, Vector3(0.0, -0.003, float(g.ads_z) + (g.muzzle as Vector3).z) - b * Vector3(0.0, float(g.sight), (g.muzzle as Vector3).z))
+
 ## an attachment's mesh on this gun (scope, mag, muzzle, grip), or null
 static func attachment(id: int, k: String) -> Mesh:
 	var key := "%d:%s" % [id, k]

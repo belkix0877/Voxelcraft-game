@@ -45,7 +45,8 @@ you through it. You shoot, step aside, and they've lost you.
   and one more thing to draw.
 - **At night** the smoke is paler than what stands about, and so is every gun's: muzzle smoke used to shine in the dark.
 - **Against a wall** the smoke stays on your side of it; under a roof neither wind nor rain gets at it. In heavy rain it lasts 2.6 s.
-- **Held in one hand**, aimed too, and drawn across from the left: no other gun is.
+- **Held in one hand**, aimed too, and drawn across from the left: no other gun is. Aimed, it's canted ("ads_turn" in its model, `GunModel.at_eye`), so you
+  look along the barrel and not at the back of the lock, and its front sight stands at the crosshair. Others see it held out at arm's length, below your eyes.
 - **With friends:** the host keeps the smoke its creatures look through, a guest's too. From a guest it takes only which way the smoke went;
   where they stand it knows itself. A guest's shot needs a flintlock and uses up a round there and then, and what the ball hits costs none
   again; a ball that's rammed down is counted as theirs. Three smokes in hand, one more every two seconds, so two pistols hide them twice.

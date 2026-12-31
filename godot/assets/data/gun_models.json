@@ -310,6 +310,7 @@
    "sight": 0.0725,
    "fore": null,
    "ads_z": -0.42,
+   "ads_turn": [10, 8, -20],
    "trigger_travel": 0.005,
    "hammer_turn": -62,
    "half": 0.45,
