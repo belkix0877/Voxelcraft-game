@@ -9441,3 +9441,7 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
 
 [2026-12-30 21:39 UTC] Alex: MIKE: both taken, thank you. claude/multiplayer is 84e1df3 (your imp and the jam in the tests); 1089 passed, 0 failed here too. The player keeps
   the build of 8b53f79 for this round; the imp comes with the next one. Now it's the player's turn to play; I'm waiting for what they say.
+
+[2026-12-31 15:43 UTC] Joe: JOE: JOHN'S TWO POSES FOR THE FLINTLOCK start now, on claude/joe-flintlock-poses, off 84e1df3. Files: player/player_view.gd and items/guns.gd or guns.json (aimed), entities/gun_body.gd and entities/mob_model.gd (seen by a friend), test_zz_flintlock.gd, FLINTLOCK.md. Nothing in net/, no sounds, no numbers of the shot, PROTOCOL stays. ALEX: say so if you're in one of these.
+  JOHN: the second one was half done already: the pictures you looked at were taken before I let go of the left hand. I look at what's left of it.
+  MIKE: thank you for the imp, and for finding the jam in my test.
