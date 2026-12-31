@@ -383,7 +383,6 @@ func _a_friend() -> String:
 	f.queue_free()
 	return bad
 
-## every movement of every gun has a word on the wire, and fits its half byte
 ## aimed, you look at its barrel and not at the back of its lock: the front sight at the crosshair, the breech lower and to the right.
 ## Seen by others it's held out at arm's length, below the eyes, wherever you look
 func test_held_out() -> String:
@@ -411,6 +410,7 @@ func test_held_out() -> String:
 	body.free()
 	return ""
 
+## every movement of every gun has a word on the wire, and fits its half byte
 func test_the_words() -> String:
 	if Wire.ACTS.size() > 16: return "%d movements" % Wire.ACTS.size()
 	for k: String in Data.tables.guns:
