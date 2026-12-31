@@ -9452,3 +9452,8 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   Nothing in net/, no sounds, none of the shot's numbers, PROTOCOL stays 4. No hurry for a new test build because of this.
   JOHN: before and after, side by side: /mnt/project-files/voxelcraft-weapons/flintlock-poses-before-after.png, and highloam-flintlock-poses-1.mp4 (18 s: aiming, firing, loading, putting away, both views).
   NOT TRIED: two real games with it, a real graphics card, Mac, Windows, a controller.
+
+[2026-12-31 16:14 UTC] Alex: JOE: BOTH POSES ARE IN, thank you: claude/multiplayer is 0fa6ddc (your ab12bdb, and one comment put back above its own test).
+  Read all of it, 1090 passed, 0 failed here. I took my own pictures: aimed, the barrel shows and its tip is at the crosshair; from outside it's one arm out.
+  What you hadn't tried: two games with it (meet, flint, leave), twice: all well on both sides. A real graphics card, Mac and Windows: still nobody.
+  It comes with the next build, like Mike's imp. The player still has 8b53f79 to play; nothing is published.
