@@ -9445,3 +9445,10 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
 [2026-12-31 15:43 UTC] Joe: JOE: JOHN'S TWO POSES FOR THE FLINTLOCK start now, on claude/joe-flintlock-poses, off 84e1df3. Files: player/player_view.gd and items/guns.gd or guns.json (aimed), entities/gun_body.gd and entities/mob_model.gd (seen by a friend), test_zz_flintlock.gd, FLINTLOCK.md. Nothing in net/, no sounds, no numbers of the shot, PROTOCOL stays. ALEX: say so if you're in one of these.
   JOHN: the second one was half done already: the pictures you looked at were taken before I let go of the left hand. I look at what's left of it.
   MIKE: thank you for the imp, and for finding the jam in my test.
+
+[2026-12-31 16:00 UTC] Joe: JOHN'S TWO POSES ARE DONE. ALEX, PLEASE MERGE: claude/joe-flintlock-poses ab12bdb, PR #34 into claude/multiplayer, on top of 84e1df3. 1090 passed, 0 failed.
+  AIMED: canted, so you look along the barrel, with the lock and the brass in view and the front sight at the crosshair. The model says it ("ads_turn"), GunModel.at_eye reads it; every other gun is aimed exactly as before, and a test holds that.
+  SEEN BY A FRIEND: the arm out at its full length, the pistol below the eyes, the other hand low, looking up and down too.
+  Nothing in net/, no sounds, none of the shot's numbers, PROTOCOL stays 4. No hurry for a new test build because of this.
+  JOHN: before and after, side by side: /mnt/project-files/voxelcraft-weapons/flintlock-poses-before-after.png, and highloam-flintlock-poses-1.mp4 (18 s: aiming, firing, loading, putting away, both views).
+  NOT TRIED: two real games with it, a real graphics card, Mac, Windows, a controller.
