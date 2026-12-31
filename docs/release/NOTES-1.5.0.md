@@ -15,4 +15,4 @@ The worlds you already have work, and get the named beasts too. Keep worlds you'
 
 **Windows:** unzip, then open `Highloam.exe`. **Mac:** unzip, then open `Highloam.app`. The README inside says what to do if your computer asks about an unknown developer.
 
-Sounds by many kind people, and the Godot Engine: see `CREDITS.txt` in the download.
+Sounds by many kind people, and the Godot Engine: see `CREDITS.txt` in the download. The music and art were made with AI for this game.
